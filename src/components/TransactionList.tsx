@@ -1,14 +1,26 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronDown, ExternalLink, ArrowRight, Loader2, Inbox } from 'lucide-react'
+import {
+  ChevronDown,
+  ExternalLink,
+  ArrowRight,
+  Loader2,
+  Copy,
+  Check,
+  Zap,
+  Database,
+  Gem,
+  Circle,
+} from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { cn } from '../lib/utils'
 import { CHAINS } from '../lib/constants'
-import type { ChainKey, Transaction } from '../types'
+import type { ChainKey, Transaction, EventType } from '../types'
 import { EventBadge } from './EventBadge'
 import { AddressChip } from './AddressChip'
+import { DecodePanel } from './DecodePanel'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -18,7 +30,6 @@ function truncateHash(hash: string): string {
 
 function formatValue(value: string): string {
   if (!value || value === '0') return '0'
-  // Convert from wei to ETH/LYX (18 decimals)
   const num = BigInt(value)
   const whole = num / 10n ** 18n
   const frac = num % 10n ** 18n
@@ -26,6 +37,158 @@ function formatValue(value: string): string {
   if (whole === 0n && frac === 0n) return '0'
   if (whole === 0n) return `0.${fracStr}`
   return `${whole.toLocaleString()}.${fracStr}`
+}
+
+// ── Group config ─────────────────────────────────────────────────────────────
+
+interface TxGroup {
+  key: string
+  label: string
+  icon: typeof Zap
+  color: string
+  gradient: string
+  eventTypes: EventType[]
+}
+
+const TX_GROUPS: TxGroup[] = [
+  {
+    key: 'executed',
+    label: 'ERC725X Executed',
+    icon: Zap,
+    color: 'text-orange-400',
+    gradient: 'from-orange-500/10 to-amber-500/5',
+    eventTypes: ['erc725x-executed'],
+  },
+  {
+    key: 'data-changed',
+    label: 'ERC725Y DataChanged',
+    icon: Database,
+    color: 'text-blue-400',
+    gradient: 'from-blue-500/10 to-cyan-500/5',
+    eventTypes: ['erc725y-data-changed'],
+  },
+  {
+    key: 'transfers',
+    label: 'Token Transfers',
+    icon: ArrowRight,
+    color: 'text-emerald-400',
+    gradient: 'from-emerald-500/10 to-green-500/5',
+    eventTypes: ['lsp7-transfer', 'lsp8-transfer'],
+  },
+  {
+    key: 'regular',
+    label: 'Regular Transactions',
+    icon: Circle,
+    color: 'text-gray-400',
+    gradient: 'from-gray-500/10 to-gray-400/5',
+    eventTypes: ['unknown'],
+  },
+]
+
+// ── Animated Empty State SVG ────────────────────────────────────────────────
+
+function EmptyStateSVG() {
+  return (
+    <svg
+      width="160"
+      height="140"
+      viewBox="0 0 160 140"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="mx-auto"
+    >
+      {/* Document / inbox */}
+      <motion.rect
+        x="40" y="30" width="80" height="90" rx="8"
+        fill="currentColor"
+        className="text-gray-100 dark:text-dark-border/50"
+        initial={{ y: 35 }}
+        animate={{ y: 30 }}
+        transition={{ duration: 2, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+      />
+      <motion.rect
+        x="52" y="50" width="56" height="4" rx="2"
+        fill="currentColor"
+        className="text-gray-200 dark:text-dark-border"
+        initial={{ opacity: 0.4 }}
+        animate={{ opacity: 0.8 }}
+        transition={{ duration: 1.5, repeat: Infinity, repeatType: 'reverse', delay: 0 }}
+      />
+      <motion.rect
+        x="52" y="62" width="40" height="4" rx="2"
+        fill="currentColor"
+        className="text-gray-200 dark:text-dark-border"
+        initial={{ opacity: 0.4 }}
+        animate={{ opacity: 0.8 }}
+        transition={{ duration: 1.5, repeat: Infinity, repeatType: 'reverse', delay: 0.3 }}
+      />
+      <motion.rect
+        x="52" y="74" width="48" height="4" rx="2"
+        fill="currentColor"
+        className="text-gray-200 dark:text-dark-border"
+        initial={{ opacity: 0.4 }}
+        animate={{ opacity: 0.8 }}
+        transition={{ duration: 1.5, repeat: Infinity, repeatType: 'reverse', delay: 0.6 }}
+      />
+      {/* Floating circle */}
+      <motion.circle
+        cx="112" cy="38" r="12"
+        fill="currentColor"
+        className="text-gray-200 dark:text-dark-border/60"
+        initial={{ y: 0, scale: 0.9 }}
+        animate={{ y: -6, scale: 1.1 }}
+        transition={{ duration: 2.5, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+      />
+      <motion.path
+        d="M108 38L111 41L117 35"
+        stroke="currentColor"
+        className="text-gray-400 dark:text-gray-500"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+      />
+    </svg>
+  )
+}
+
+// ── Copy Hash Button ────────────────────────────────────────────────────────
+
+function CopyHashButton({ hash }: { hash: string }) {
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = useCallback(async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    try {
+      await navigator.clipboard.writeText(hash)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = hash
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }, [hash])
+
+  return (
+    <button
+      onClick={handleCopy}
+      className="ml-1 opacity-0 transition-opacity group-hover:opacity-100"
+      title={copied ? 'Copied!' : 'Copy tx hash'}
+    >
+      {copied ? (
+        <Check className="inline h-3 w-3 text-emerald-400" />
+      ) : (
+        <Copy className="inline h-3 w-3 text-muted-foreground" />
+      )}
+    </button>
+  )
 }
 
 // ── Page size ────────────────────────────────────────────────────────────────
@@ -37,9 +200,10 @@ interface TxRowProps {
   tx: Transaction
   chainKey: ChainKey
   index: number
+  onSelect: (tx: Transaction) => void
 }
 
-function TransactionRow({ tx, chainKey, index }: TxRowProps) {
+function TransactionRow({ tx, chainKey, index, onSelect }: TxRowProps) {
   const [expanded, setExpanded] = useState(false)
   const chain = CHAINS[chainKey]
   const txUrl = `${chain.explorerUrl}/tx/${tx.hash}`
@@ -59,16 +223,16 @@ function TransactionRow({ tx, chainKey, index }: TxRowProps) {
         onClick={() => setExpanded(!expanded)}
         className={cn(
           'group flex w-full items-center gap-2 rounded-lg border px-3 py-3 text-left transition-all sm:gap-3 sm:px-4',
-          'border-gray-100 bg-white hover:border-gray-200 hover:bg-gray-50',
-          'dark:border-dark-border/50 dark:bg-dark-card/50 dark:hover:border-dark-border dark:hover:bg-dark-card',
+          'border-gray-100 bg-white hover:border-gray-200 hover:bg-gray-50 hover:shadow-sm',
+          'dark:border-dark-border/50 dark:bg-dark-card/50 dark:hover:border-dark-border dark:hover:bg-dark-card dark:hover:shadow-md dark:hover:shadow-white/[0.02]',
           expanded && 'border-gray-200 bg-gray-50 dark:border-dark-border dark:bg-dark-card'
         )}
       >
         {/* Event icon */}
         <EventBadge eventType={tx.eventType} iconOnly />
 
-        {/* Tx hash */}
-        <div className="min-w-0 flex-shrink-0">
+        {/* Tx hash + copy button */}
+        <div className="min-w-0 flex-shrink-0 flex items-center">
           <a
             href={txUrl}
             target="_blank"
@@ -79,6 +243,7 @@ function TransactionRow({ tx, chainKey, index }: TxRowProps) {
             {truncateHash(tx.hash)}
             <ExternalLink className="ml-1 inline h-3 w-3 opacity-0 transition-opacity group-hover:opacity-60" />
           </a>
+          <CopyHashButton hash={tx.hash} />
         </div>
 
         {/* From → To (hidden on mobile) */}
@@ -249,8 +414,8 @@ function TransactionRow({ tx, chainKey, index }: TxRowProps) {
                 )}
               </div>
 
-              {/* Explorer link */}
-              <div className="mt-3 border-t border-gray-200 pt-3 dark:border-dark-border">
+              {/* Footer actions */}
+              <div className="mt-3 flex items-center justify-between border-t border-gray-200 pt-3 dark:border-dark-border">
                 <a
                   href={txUrl}
                   target="_blank"
@@ -261,12 +426,115 @@ function TransactionRow({ tx, chainKey, index }: TxRowProps) {
                   View on {chain.name} Explorer
                   <ExternalLink className="h-3 w-3" />
                 </a>
+
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onSelect(tx)
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-foreground transition-all hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border"
+                >
+                  Full Decode →
+                </button>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
     </motion.div>
+  )
+}
+
+// ── Collapsible Group Section ───────────────────────────────────────────────
+
+interface GroupSectionProps {
+  group: TxGroup
+  transactions: Transaction[]
+  chainKey: ChainKey
+  onSelectTx: (tx: Transaction) => void
+  defaultOpen?: boolean
+}
+
+function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen = true }: GroupSectionProps) {
+  const [open, setOpen] = useState(defaultOpen)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const Icon = group.icon
+
+  const visibleTxs = useMemo(
+    () => transactions.slice(0, visibleCount),
+    [transactions, visibleCount]
+  )
+  const hasMore = visibleCount < transactions.length
+
+  if (transactions.length === 0) return null
+
+  return (
+    <div className="space-y-1.5">
+      {/* Group header */}
+      <button
+        onClick={() => setOpen(!open)}
+        className={cn(
+          'flex w-full items-center gap-2 rounded-lg bg-gradient-to-r px-3 py-2.5 text-left transition-all hover:opacity-90',
+          group.gradient
+        )}
+      >
+        <Icon className={cn('h-4 w-4', group.color)} />
+        <span className={cn('text-sm font-semibold', group.color)}>
+          {group.label}
+        </span>
+        <span className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-gray-600 dark:bg-white/10 dark:text-gray-300">
+          {transactions.length}
+        </span>
+        <ChevronDown
+          className={cn(
+            'ml-auto h-4 w-4 text-muted-foreground transition-transform',
+            open && 'rotate-180'
+          )}
+        />
+      </button>
+
+      {/* Group content */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="overflow-hidden"
+          >
+            <div className="space-y-1.5 pl-2">
+              <AnimatePresence mode="popLayout">
+                {visibleTxs.map((tx, i) => (
+                  <TransactionRow
+                    key={tx.hash}
+                    tx={tx}
+                    chainKey={chainKey}
+                    index={i}
+                    onSelect={onSelectTx}
+                  />
+                ))}
+              </AnimatePresence>
+
+              {hasMore && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="flex justify-center pt-2"
+                >
+                  <button
+                    onClick={() => setVisibleCount((v) => v + PAGE_SIZE)}
+                    className="rounded-lg border border-gray-200 bg-white px-4 py-1.5 text-xs font-medium text-foreground transition-all hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border"
+                  >
+                    Show more ({transactions.length - visibleCount} remaining)
+                  </button>
+                </motion.div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
 
@@ -279,15 +547,33 @@ interface TransactionListProps {
 }
 
 export function TransactionList({ transactions, chainKey, isLoading }: TransactionListProps) {
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null)
   const chain = CHAINS[chainKey]
 
-  const visibleTxs = useMemo(
-    () => transactions.slice(0, visibleCount),
-    [transactions, visibleCount]
-  )
+  // Group transactions by type
+  const groupedTxs = useMemo(() => {
+    const groups: Record<string, Transaction[]> = {}
+    for (const group of TX_GROUPS) {
+      groups[group.key] = []
+    }
 
-  const hasMore = visibleCount < transactions.length
+    for (const tx of transactions) {
+      const group = TX_GROUPS.find((g) => g.eventTypes.includes(tx.eventType))
+      if (group) {
+        groups[group.key].push(tx)
+      } else {
+        groups['regular'].push(tx)
+      }
+    }
+
+    return groups
+  }, [transactions])
+
+  // Count non-empty groups
+  const nonEmptyGroups = useMemo(
+    () => TX_GROUPS.filter((g) => groupedTxs[g.key].length > 0),
+    [groupedTxs]
+  )
 
   if (isLoading) {
     return (
@@ -303,57 +589,57 @@ export function TransactionList({ transactions, chainKey, isLoading }: Transacti
   if (transactions.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
-        <Inbox className="h-12 w-12 text-muted-foreground/40" />
-        <p className="mt-3 text-sm font-medium text-muted-foreground">
-          No transactions found
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground/60">
+        <EmptyStateSVG />
+        <motion.p
+          className="mt-4 text-sm font-medium text-muted-foreground"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+        >
+          No activity yet
+        </motion.p>
+        <motion.p
+          className="mt-1 text-xs text-muted-foreground/60"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+        >
           The Agent Council hasn&apos;t transacted on {chain.name} yet
-        </p>
+        </motion.p>
       </div>
     )
   }
 
   return (
-    <div className="space-y-2">
-      {/* Header */}
-      <div className="flex items-center justify-between px-1">
-        <p className="text-xs text-muted-foreground">
-          Showing {visibleTxs.length} of {transactions.length} transactions
-        </p>
+    <>
+      <div className="space-y-4">
+        {/* Header */}
+        <div className="flex items-center justify-between px-1">
+          <p className="text-xs text-muted-foreground">
+            {transactions.length} transaction{transactions.length !== 1 ? 's' : ''} across{' '}
+            {nonEmptyGroups.length} group{nonEmptyGroups.length !== 1 ? 's' : ''}
+          </p>
+        </div>
+
+        {/* Grouped transaction sections */}
+        {TX_GROUPS.map((group) => (
+          <GroupSection
+            key={group.key}
+            group={group}
+            transactions={groupedTxs[group.key]}
+            chainKey={chainKey}
+            onSelectTx={setSelectedTx}
+            defaultOpen={groupedTxs[group.key].length > 0 && groupedTxs[group.key].length <= 50}
+          />
+        ))}
       </div>
 
-      {/* Transaction rows */}
-      <div className="space-y-1.5">
-        <AnimatePresence mode="popLayout">
-          {visibleTxs.map((tx, i) => (
-            <TransactionRow key={tx.hash} tx={tx} chainKey={chainKey} index={i} />
-          ))}
-        </AnimatePresence>
-      </div>
-
-      {/* Load more */}
-      {hasMore && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="flex justify-center pt-4"
-        >
-          <button
-            onClick={() => setVisibleCount((v) => v + PAGE_SIZE)}
-            className={cn(
-              'rounded-lg border px-6 py-2.5 text-sm font-medium transition-all',
-              'border-gray-200 bg-white text-foreground hover:bg-gray-50',
-              'dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border'
-            )}
-            style={{
-              boxShadow: `0 0 15px ${chain.color}10`,
-            }}
-          >
-            Load More ({transactions.length - visibleCount} remaining)
-          </button>
-        </motion.div>
-      )}
-    </div>
+      {/* Decode Panel (slide-in) */}
+      <DecodePanel
+        transaction={selectedTx}
+        chainKey={chainKey}
+        onClose={() => setSelectedTx(null)}
+      />
+    </>
   )
 }

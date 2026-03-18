@@ -1,3 +1,57 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {}
+const nextConfig = {
+  reactStrictMode: true,
+
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**.lukso.network',
+      },
+      {
+        protocol: 'https',
+        hostname: 'eth.blockscout.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'base.blockscout.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'explorer.execution.mainnet.lukso.network',
+      },
+      {
+        protocol: 'https',
+        hostname: 'api.universalprofile.cloud',
+      },
+      {
+        protocol: 'https',
+        hostname: 'ipfs.io',
+      },
+    ],
+  },
+
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "font-src 'self' https://fonts.gstatic.com",
+              "img-src 'self' data: blob: https://*.lukso.network https://eth.blockscout.com https://base.blockscout.com https://explorer.execution.mainnet.lukso.network https://api.universalprofile.cloud https://ipfs.io https://*.ipfs.io",
+              "connect-src 'self' https://*.lukso.network https://eth.blockscout.com https://base.blockscout.com https://explorer.execution.mainnet.lukso.network https://api.universalprofile.cloud https://envio.lukso-mainnet.universal.tech",
+              "frame-ancestors 'self'",
+            ].join('; '),
+          },
+        ],
+      },
+    ]
+  },
+}
+
 module.exports = nextConfig

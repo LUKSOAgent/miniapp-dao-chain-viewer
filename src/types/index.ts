@@ -13,6 +13,7 @@ export interface Transaction {
   status: string | null
   gasUsed: string | null
   eventType: EventType
+  raw_input?: string
   decodedData?: DecodedData | null
   tokenTransfer?: TokenTransferInfo | null
 }

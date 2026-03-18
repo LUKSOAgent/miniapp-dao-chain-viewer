@@ -1,0 +1,147 @@
+'use client'
+
+import { motion } from 'framer-motion'
+import { Activity, Clock, TrendingUp, Zap } from 'lucide-react'
+import { CHAINS } from '../lib/constants'
+import type { ChainKey } from '../lib/constants'
+import type { ChainTxSummary } from '../hooks/useChainStats'
+
+interface NetworkStatsProps {
+  chainSummaries: ChainTxSummary[]
+  totalLast24h: number
+  grandTotal: number
+  isLoading?: boolean
+}
+
+function formatBalance(balanceWei: string | null, chain: ChainKey): string {
+  if (!balanceWei) return '—'
+  try {
+    const wei = BigInt(balanceWei)
+    const whole = wei / BigInt(10 ** 18)
+    const frac = wei % BigInt(10 ** 18)
+    const fracStr = frac.toString().padStart(18, '0').slice(0, 2)
+    const symbols: Record<ChainKey, string> = { lukso: 'LYX', ethereum: 'ETH', base: 'ETH' }
+    return `${whole.toLocaleString()}.${fracStr} ${symbols[chain]}`
+  } catch {
+    return '—'
+  }
+}
+
+export function NetworkStats({
+  chainSummaries,
+  totalLast24h,
+  grandTotal,
+  isLoading = false,
+}: NetworkStatsProps) {
+  if (isLoading) {
+    return (
+      <div className="rounded-xl border border-gray-200 dark:border-[#1E1E2E] bg-white dark:bg-[#12121A] p-3">
+        <div className="flex gap-4 overflow-x-auto">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex-1 min-w-[140px]">
+              <div className="h-4 w-20 rounded bg-gray-200 dark:bg-white/10 animate-pulse mb-2" />
+              <div className="h-6 w-16 rounded bg-gray-200 dark:bg-white/10 animate-pulse" />
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="rounded-xl border border-gray-200 dark:border-[#1E1E2E] bg-white dark:bg-[#12121A] overflow-hidden"
+    >
+      {/* Top bar with total stats */}
+      <div className="flex items-center justify-between px-4 py-2 border-b border-gray-100 dark:border-[#1E1E2E]">
+        <div className="flex items-center gap-2">
+          <Zap className="h-3.5 w-3.5 text-[#FE005B]" />
+          <span className="text-xs font-semibold text-gray-900 dark:text-white">Network Overview</span>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1.5">
+            <Activity className="h-3 w-3 text-emerald-500" />
+            <span className="text-xs text-gray-500 dark:text-white/40">
+              <span className="font-semibold text-emerald-500">{totalLast24h}</span> txns 24h
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <TrendingUp className="h-3 w-3 text-gray-400 dark:text-white/30" />
+            <span className="text-xs text-gray-500 dark:text-white/40">
+              <span className="font-semibold text-gray-900 dark:text-white">{grandTotal.toLocaleString()}</span> total
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Per-chain stats strip */}
+      <div className="flex divide-x divide-gray-100 dark:divide-[#1E1E2E]">
+        {chainSummaries.map((summary, i) => {
+          const chain = CHAINS[summary.chain]
+          return (
+            <motion.div
+              key={summary.chain}
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.3, delay: i * 0.1 }}
+              className="flex-1 min-w-0 px-4 py-3 group hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors"
+            >
+              {/* Chain name with colored dot */}
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <span
+                  className="inline-block h-2 w-2 rounded-full shrink-0"
+                  style={{ backgroundColor: chain.color }}
+                />
+                <span className="text-[11px] font-semibold text-gray-500 dark:text-white/40 uppercase tracking-wide truncate">
+                  {chain.name}
+                </span>
+              </div>
+
+              {/* Stats grid */}
+              <div className="space-y-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[10px] text-gray-400 dark:text-white/25">Transactions</span>
+                  <span
+                    className="text-sm font-bold tabular-nums"
+                    style={{ color: chain.color }}
+                  >
+                    {summary.totalTransactions.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[10px] text-gray-400 dark:text-white/25">24h</span>
+                  <span className="text-xs font-medium text-gray-600 dark:text-white/60 tabular-nums">
+                    {summary.last24hTransactions}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[10px] text-gray-400 dark:text-white/25">Transfers</span>
+                  <span className="text-xs font-medium text-gray-600 dark:text-white/60 tabular-nums">
+                    {summary.totalTokenTransfers.toLocaleString()}
+                  </span>
+                </div>
+                {summary.balance && (
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-[10px] text-gray-400 dark:text-white/25">Balance</span>
+                    <span className="text-[11px] font-mono font-medium text-gray-600 dark:text-white/60 truncate max-w-[100px]">
+                      {formatBalance(summary.balance, summary.chain)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom accent line on hover */}
+              <div
+                className="mt-2 h-0.5 w-0 group-hover:w-full transition-all duration-500 rounded-full"
+                style={{ backgroundColor: chain.color }}
+              />
+            </motion.div>
+          )
+        })}
+      </div>
+    </motion.div>
+  )
+}
