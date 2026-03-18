@@ -77,7 +77,7 @@ export default function OGImage() {
                 fontSize: '32px',
               }}
             >
-              ⬡
+              L
             </div>
             <span style={{ color: '#FE005B', fontSize: '14px', fontWeight: 600 }}>LUKSO</span>
           </div>
@@ -106,7 +106,7 @@ export default function OGImage() {
                 fontSize: '32px',
               }}
             >
-              Ξ
+              E
             </div>
             <span style={{ color: '#627EEA', fontSize: '14px', fontWeight: 600 }}>Ethereum</span>
           </div>
