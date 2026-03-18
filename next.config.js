@@ -36,6 +36,14 @@ const nextConfig = {
         protocol: 'https',
         hostname: '**.cloudflare-ipfs.com',
       },
+      {
+        protocol: 'https',
+        hostname: 'gateway.pinata.cloud',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.pinata.cloud',
+      },
     ],
   },
 
@@ -51,8 +59,8 @@ const nextConfig = {
               "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
-              "img-src 'self' data: blob: https://*.lukso.network https://eth.blockscout.com https://base.blockscout.com https://explorer.execution.mainnet.lukso.network https://api.universalprofile.cloud https://ipfs.io https://*.ipfs.io https://cloudflare-ipfs.com https://*.cloudflare-ipfs.com",
-              "connect-src 'self' https://*.lukso.network https://rpc.mainnet.lukso.network https://eth.blockscout.com https://base.blockscout.com https://explorer.execution.mainnet.lukso.network https://api.universalprofile.cloud https://envio.lukso-mainnet.universal.tech https://cloudflare-ipfs.com https://*.cloudflare-ipfs.com",
+              "img-src 'self' data: blob: https://*.lukso.network https://eth.blockscout.com https://base.blockscout.com https://explorer.execution.mainnet.lukso.network https://api.universalprofile.cloud https://ipfs.io https://*.ipfs.io https://cloudflare-ipfs.com https://*.cloudflare-ipfs.com https://gateway.pinata.cloud https://*.pinata.cloud",
+              "connect-src 'self' https://*.lukso.network https://rpc.mainnet.lukso.network https://eth.blockscout.com https://base.blockscout.com https://explorer.execution.mainnet.lukso.network https://api.universalprofile.cloud https://envio.lukso-mainnet.universal.tech https://cloudflare-ipfs.com https://*.cloudflare-ipfs.com https://ipfs.io https://*.ipfs.io https://gateway.pinata.cloud https://*.pinata.cloud",
               "frame-ancestors 'self'",
             ].join('; '),
           },

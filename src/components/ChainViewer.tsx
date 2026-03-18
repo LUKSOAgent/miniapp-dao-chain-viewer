@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
-import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import { RefreshCw, Clock, Wifi, Copy, Check, ExternalLink } from 'lucide-react'
 import { format } from 'date-fns'
@@ -70,12 +69,11 @@ function HeroHeader() {
         {/* Profile avatar */}
         {profile?.avatar ? (
           <div className="relative h-16 w-16 overflow-hidden rounded-full ring-2 ring-lukso/40 shadow-lg shadow-lukso/20 sm:h-20 sm:w-20">
-            <Image
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
               src={profile.avatar}
               alt={displayName}
-              fill
-              className="object-cover"
-              unoptimized
+              className="w-full h-full object-cover"
             />
           </div>
         ) : (

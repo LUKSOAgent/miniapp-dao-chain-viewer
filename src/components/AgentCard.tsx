@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import Image from 'next/image'
 import { Copy, Check, ExternalLink, Twitter, Github, BookOpen } from 'lucide-react'
 import { CHAINS } from '../lib/constants'
 import type { ChainKey } from '../lib/constants'
@@ -110,13 +109,13 @@ export function AgentCard({
             {loading ? (
               <div className="relative h-12 w-12 rounded-full animate-pulse bg-gray-200 dark:bg-white/10" />
             ) : profileImageUrl ? (
-              <Image
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
                 src={profileImageUrl}
                 alt={displayName}
                 width={48}
                 height={48}
                 className="relative h-12 w-12 rounded-full object-cover"
-                unoptimized
               />
             ) : (
               <div

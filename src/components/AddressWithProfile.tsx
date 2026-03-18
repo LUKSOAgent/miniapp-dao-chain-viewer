@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { UPProfile } from '@/lib/agentCouncil';
 
 interface Props {
@@ -30,12 +29,11 @@ export function AddressWithProfile({ address, profile, explorerBase, className =
     >
       {avatarUrl ? (
         <div className="relative w-5 h-5 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-white/20">
-          <Image
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
             src={avatarUrl}
             alt={displayName}
-            fill
-            className="object-cover"
-            unoptimized
+            className="w-full h-full object-cover"
           />
         </div>
       ) : (
