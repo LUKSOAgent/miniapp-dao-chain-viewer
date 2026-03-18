@@ -215,16 +215,11 @@ function buildUrl(chain: ChainKey, path: string, params?: Record<string, string 
  */
 export async function fetchTransactions(
   chain: ChainKey,
-  page = 1,
-  limit = 50,
 ): Promise<BlockscoutTxResponse> {
-  // Blockscout v2 uses `next_page_params` for cursor pagination, but the
-  // first page is simply the default call.  For simplicity we only fetch
-  // the first page per poll cycle (50 items) — callers can pass
-  // next_page_params fields for deeper pagination later.
-  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/transactions`, {
-    limit,
-  })
+  // Blockscout v2 uses cursor pagination via `next_page_params`.
+  // The first page returns up to 50 items by default — no `limit` param
+  // (it returns HTTP 400 on some Blockscout v2 instances).
+  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/transactions`)
   return blockscoutFetch<BlockscoutTxResponse>(url)
 }
 
@@ -233,10 +228,8 @@ export async function fetchTransactions(
  */
 export async function fetchInternalTxs(
   chain: ChainKey,
-  page = 1,
-  limit = 50,
 ): Promise<BlockscoutInternalTxResponse> {
-  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/internal-transactions`, { limit })
+  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/internal-transactions`)
   return blockscoutFetch<BlockscoutInternalTxResponse>(url)
 }
 
@@ -245,10 +238,8 @@ export async function fetchInternalTxs(
  */
 export async function fetchTokenTransfers(
   chain: ChainKey,
-  page = 1,
-  limit = 50,
 ): Promise<BlockscoutTokenTransferResponse> {
-  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/token-transfers`, { limit })
+  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/token-transfers`)
   return blockscoutFetch<BlockscoutTokenTransferResponse>(url)
 }
 
@@ -257,10 +248,8 @@ export async function fetchTokenTransfers(
  */
 export async function fetchLogs(
   chain: ChainKey,
-  page = 1,
-  limit = 50,
 ): Promise<BlockscoutLogsResponse> {
-  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/logs`, { limit })
+  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/logs`)
   return blockscoutFetch<BlockscoutLogsResponse>(url)
 }
 
