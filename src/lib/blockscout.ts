@@ -228,11 +228,12 @@ function buildUrl(chain: ChainKey, path: string, params?: Record<string, string 
  */
 export async function fetchTransactions(
   chain: ChainKey,
+  address: string = AGENT_ADDRESS,
 ): Promise<BlockscoutTxResponse> {
   // Blockscout v2 uses cursor pagination via `next_page_params`.
   // The first page returns up to 50 items by default — no `limit` param
   // (it returns HTTP 400 on some Blockscout v2 instances).
-  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/transactions`)
+  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}/transactions`)
   return blockscoutFetch<BlockscoutTxResponse>(url)
 }
 
@@ -241,8 +242,9 @@ export async function fetchTransactions(
  */
 export async function fetchInternalTxs(
   chain: ChainKey,
+  address: string = AGENT_ADDRESS,
 ): Promise<BlockscoutInternalTxResponse> {
-  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/internal-transactions`)
+  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}/internal-transactions`)
   return blockscoutFetch<BlockscoutInternalTxResponse>(url)
 }
 
@@ -251,8 +253,9 @@ export async function fetchInternalTxs(
  */
 export async function fetchTokenTransfers(
   chain: ChainKey,
+  address: string = AGENT_ADDRESS,
 ): Promise<BlockscoutTokenTransferResponse> {
-  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/token-transfers`)
+  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}/token-transfers`)
   return blockscoutFetch<BlockscoutTokenTransferResponse>(url)
 }
 
@@ -261,16 +264,20 @@ export async function fetchTokenTransfers(
  */
 export async function fetchLogs(
   chain: ChainKey,
+  address: string = AGENT_ADDRESS,
 ): Promise<BlockscoutLogsResponse> {
-  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}/logs`)
+  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}/logs`)
   return blockscoutFetch<BlockscoutLogsResponse>(url)
 }
 
 /**
  * Fetch address-level stats (balance, tx count, etc.).
  */
-export async function fetchAddressStats(chain: ChainKey): Promise<BlockscoutAddressStats> {
-  const url = buildUrl(chain, `/addresses/${AGENT_ADDRESS}`)
+export async function fetchAddressStats(
+  chain: ChainKey,
+  address: string = AGENT_ADDRESS,
+): Promise<BlockscoutAddressStats> {
+  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}`)
   return blockscoutFetch<BlockscoutAddressStats>(url)
 }
 
@@ -284,14 +291,14 @@ export async function fetchChainStats(chain: ChainKey): Promise<BlockscoutChainS
 
 // ─── Aggregate: fetch everything for one chain ──────────────────────────────
 
-async function fetchChainData(chain: ChainKey): Promise<ChainData> {
+async function fetchChainData(chain: ChainKey, address: string = AGENT_ADDRESS): Promise<ChainData> {
   try {
     const [txRes, internalRes, transferRes, logRes, addressRes, statsRes] = await Promise.allSettled([
-      fetchTransactions(chain),
-      fetchInternalTxs(chain),
-      fetchTokenTransfers(chain),
-      fetchLogs(chain),
-      fetchAddressStats(chain),
+      fetchTransactions(chain, address),
+      fetchInternalTxs(chain, address),
+      fetchTokenTransfers(chain, address),
+      fetchLogs(chain, address),
+      fetchAddressStats(chain, address),
       fetchChainStats(chain),
     ])
 
@@ -326,12 +333,13 @@ export type AllChainsData = Record<ChainKey, ChainData>
 /**
  * Fetch data for all three chains concurrently.
  * Each chain is independent — one failing won't block the others.
+ * @param address - Address to track (defaults to Agent Council address)
  */
-export async function fetchAllChains(): Promise<AllChainsData> {
+export async function fetchAllChains(address: string = AGENT_ADDRESS): Promise<AllChainsData> {
   const [lukso, ethereum, base] = await Promise.all([
-    fetchChainData('lukso'),
-    fetchChainData('ethereum'),
-    fetchChainData('base'),
+    fetchChainData('lukso', address),
+    fetchChainData('ethereum', address),
+    fetchChainData('base', address),
   ])
 
   return { lukso, ethereum, base }
