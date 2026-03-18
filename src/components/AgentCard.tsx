@@ -94,7 +94,7 @@ export function AgentCard({ member, profile, loading = false }: AgentCardProps) 
                 src={profileImageUrl}
                 alt={displayName}
                 className="h-12 w-12 rounded-full object-cover ring-2"
-                style={{ ringColor: member.color }}
+                style={{ outline: `2px solid ${member.color}` }}
               />
             ) : (
               /* Gradient avatar with initials */
