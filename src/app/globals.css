@@ -75,3 +75,23 @@
   scrollbar-width: thin;
   scrollbar-color: var(--card-border) transparent;
 }
+
+/* Shimmer animation for loading skeletons */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Muted foreground utility */
+.text-muted-foreground {
+  color: var(--muted);
+}
+
+/* Foreground text */
+.text-foreground {
+  color: var(--foreground);
+}
