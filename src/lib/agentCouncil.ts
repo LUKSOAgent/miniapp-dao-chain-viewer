@@ -277,7 +277,14 @@ const ACTIVE_CHAINS_TTL = 5 * 60 * 1000; // 5 minutes
 
 /**
  * Query all chain Blockscout endpoints in parallel to determine which chains
- * an address has transactions on (transaction_count > 0).
+ * an address is active on. An address is considered active if:
+ *   - transactions_count > 0 or token_transfers_count > 0 (from /counters), OR
+ *   - The address is a deployed contract (is_contract: true) or has logs/token
+ *     transfers (has_logs or has_token_transfers) on that chain.
+ *
+ * This handles contract addresses (e.g. Universal Profiles deployed cross-chain)
+ * which have 0 outgoing transactions but are clearly active as contracts.
+ *
  * Results are cached for 5 minutes.
  */
 export async function fetchMemberActiveChains(address: string): Promise<ChainKey[]> {
@@ -291,18 +298,50 @@ export async function fetchMemberActiveChains(address: string): Promise<ChainKey
     CHAIN_KEYS.map(async (chainKey): Promise<ChainKey | null> => {
       try {
         const base = CHAINS[chainKey].blockscoutBase;
-        const res = await fetch(`${base}/addresses/${address}/counters`, {
-          signal: AbortSignal.timeout(8000),
-        });
-        if (!res.ok) return null;
-        const data = await res.json();
-        const txCount =
-          typeof data.transactions_count === 'string'
-            ? parseInt(data.transactions_count, 10) || 0
-            : typeof data.transactions_count === 'number'
-              ? data.transactions_count
-              : 0;
-        return txCount > 0 ? chainKey : null;
+
+        // Fetch counters and address info in parallel
+        const [countersRes, addressRes] = await Promise.all([
+          fetch(`${base}/addresses/${address}/counters`, {
+            signal: AbortSignal.timeout(8000),
+          }),
+          fetch(`${base}/addresses/${address}`, {
+            signal: AbortSignal.timeout(8000),
+          }),
+        ]);
+
+        // Check counters: any on-chain activity (tx or token transfers)
+        if (countersRes.ok) {
+          const data = await countersRes.json();
+          const txCount =
+            typeof data.transactions_count === 'string'
+              ? parseInt(data.transactions_count, 10) || 0
+              : typeof data.transactions_count === 'number'
+                ? data.transactions_count
+                : 0;
+          const tokenTransferCount =
+            typeof data.token_transfers_count === 'string'
+              ? parseInt(data.token_transfers_count, 10) || 0
+              : typeof data.token_transfers_count === 'number'
+                ? data.token_transfers_count
+                : 0;
+          if (txCount > 0 || tokenTransferCount > 0) return chainKey;
+        }
+
+        // Fallback: check if the address is a deployed contract or has logs.
+        // This catches contract-only addresses (like cross-chain UPs) that have
+        // no outgoing transactions but are clearly present and active on-chain.
+        if (addressRes.ok) {
+          const addrData = await addressRes.json();
+          if (
+            addrData.is_contract === true ||
+            addrData.has_logs === true ||
+            addrData.has_token_transfers === true
+          ) {
+            return chainKey;
+          }
+        }
+
+        return null;
       } catch {
         return null;
       }
