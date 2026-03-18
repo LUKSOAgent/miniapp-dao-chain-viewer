@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react'
 import { Copy, Check, ExternalLink, Twitter } from 'lucide-react'
 import { CHAINS } from '../lib/constants'
+import type { ChainKey } from '../lib/constants'
 import type { AgentMember, UPProfile } from '../lib/agentCouncil'
 import { LiveIndicator } from './LiveIndicator'
 
@@ -10,6 +11,8 @@ interface AgentCardProps {
   member: AgentMember
   profile?: UPProfile
   loading?: boolean
+  hasRecentActivity?: boolean
+  activeChainCount?: number
 }
 
 function truncateAddress(address: string): string {
@@ -33,7 +36,13 @@ function getExplorerUrl(member: AgentMember): string | null {
   return chain ? `${chain.explorerUrl}/address/${member.address}` : null
 }
 
-export function AgentCard({ member, profile, loading = false }: AgentCardProps) {
+export function AgentCard({
+  member,
+  profile,
+  loading = false,
+  hasRecentActivity = false,
+  activeChainCount = 1,
+}: AgentCardProps) {
   const [copied, setCopied] = useState(false)
 
   const handleCopy = useCallback(async () => {
@@ -60,18 +69,17 @@ export function AgentCard({ member, profile, loading = false }: AgentCardProps) 
 
   return (
     <div
-      className="group relative rounded-2xl transition-all duration-300"
+      className="group relative rounded-2xl transition-all duration-300 hover:-translate-y-1"
       style={{
-        // Animated gradient border via pseudo via box-shadow glow on hover
         boxShadow: `0 0 0 1px ${member.color}33`,
       }}
     >
-      {/* Gradient border overlay */}
+      {/* Gradient border overlay — hover glow */}
       <div
         className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         style={{
           background: `linear-gradient(135deg, ${member.color}44, transparent 60%)`,
-          boxShadow: `0 0 24px ${member.color}55, 0 0 0 1px ${member.color}88`,
+          boxShadow: `0 8px 32px ${member.color}30, 0 0 0 1px ${member.color}88`,
         }}
       />
 
@@ -83,23 +91,32 @@ export function AgentCard({ member, profile, loading = false }: AgentCardProps) 
           transition-colors duration-300
           group-hover:border-transparent"
       >
-        {/* Header row: avatar + online indicator */}
+        {/* Header row: avatar + badges */}
         <div className="flex items-start justify-between mb-3">
-          {/* Avatar */}
+          {/* Avatar with animated ring */}
           <div className="relative">
+            {/* Spinning ring in chain color */}
+            <div
+              className="absolute -inset-1 rounded-full opacity-60 group-hover:opacity-100 transition-opacity duration-300"
+              style={{
+                background: `conic-gradient(from 0deg, ${chain.color}, transparent 40%, ${chain.color}88 60%, transparent 80%, ${chain.color})`,
+                animation: 'spin 4s linear infinite',
+              }}
+            />
+            {/* Inner mask to create ring effect */}
+            <div className="absolute -inset-0.5 rounded-full bg-white dark:bg-[#12121A]" />
+
             {loading ? (
-              <div className="h-12 w-12 rounded-full animate-pulse bg-gray-200 dark:bg-white/10" />
+              <div className="relative h-12 w-12 rounded-full animate-pulse bg-gray-200 dark:bg-white/10" />
             ) : profileImageUrl ? (
               <img
                 src={profileImageUrl}
                 alt={displayName}
-                className="h-12 w-12 rounded-full object-cover ring-2"
-                style={{ outline: `2px solid ${member.color}` }}
+                className="relative h-12 w-12 rounded-full object-cover"
               />
             ) : (
-              /* Gradient avatar with initials */
               <div
-                className="h-12 w-12 rounded-full flex items-center justify-center text-white font-bold text-sm select-none"
+                className="relative h-12 w-12 rounded-full flex items-center justify-center text-white font-bold text-sm select-none"
                 style={{
                   background: `linear-gradient(135deg, ${member.color}, ${member.color}88)`,
                 }}
@@ -107,16 +124,19 @@ export function AgentCard({ member, profile, loading = false }: AgentCardProps) 
                 {getInitials(member.name)}
               </div>
             )}
-            {/* Ring glow */}
+
+            {/* Ring glow on hover */}
             <div
-              className="absolute inset-0 rounded-full opacity-0 group-hover:opacity-60 transition-opacity duration-300"
-              style={{ boxShadow: `0 0 10px ${member.color}` }}
+              className="absolute -inset-1 rounded-full opacity-0 group-hover:opacity-40 transition-opacity duration-300 blur-sm"
+              style={{ backgroundColor: member.color }}
             />
           </div>
 
-          {/* Online + chain badge */}
+          {/* Badges column */}
           <div className="flex flex-col items-end gap-1.5">
-            <LiveIndicator />
+            {/* Live indicator — only if recent activity */}
+            {hasRecentActivity && <LiveIndicator />}
+
             {/* Chain badge */}
             <span
               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
@@ -128,6 +148,13 @@ export function AgentCard({ member, profile, loading = false }: AgentCardProps) 
             >
               {chain.name}
             </span>
+
+            {/* Active on X chains badge */}
+            {activeChainCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-white/40">
+                {activeChainCount} chain{activeChainCount !== 1 ? 's' : ''}
+              </span>
+            )}
           </div>
         </div>
 

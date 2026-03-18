@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
+  --background: #f8f9fc;
   --foreground: #0a0a0f;
   --card: #ffffff;
   --card-border: #e5e7eb;
@@ -25,33 +25,194 @@
     color: var(--foreground);
     background: var(--background);
     font-feature-settings: "rlig" 1, "calt" 1;
+    min-height: 100vh;
   }
 }
 
-/* Animated gradient background for dark mode */
+/* ── Animated gradient backgrounds ───────────────────────────────────────── */
+
+/* Dark mode: deep animated gradient */
 .dark body {
-  background: linear-gradient(
-    135deg,
-    #0A0A0F 0%,
-    #0d0d1a 25%,
-    #0A0A0F 50%,
-    #10101f 75%,
-    #0A0A0F 100%
-  );
-  background-size: 400% 400%;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(254, 0, 91, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 40% at 80% 50%, rgba(0, 82, 255, 0.05) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 40% at 20% 80%, rgba(98, 126, 234, 0.05) 0%, transparent 50%),
+    linear-gradient(
+      135deg,
+      #0A0A0F 0%,
+      #0d0d1a 25%,
+      #0A0A0F 50%,
+      #10101f 75%,
+      #0A0A0F 100%
+    );
+  background-size: 100% 100%, 100% 100%, 100% 100%, 400% 400%;
   animation: gradient 15s ease infinite;
+}
+
+/* Light mode: subtle animated gradient */
+body {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(254, 0, 91, 0.04) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 40% at 80% 50%, rgba(0, 82, 255, 0.03) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 40% at 20% 80%, rgba(98, 126, 234, 0.03) 0%, transparent 50%),
+    linear-gradient(
+      135deg,
+      #f8f9fc 0%,
+      #f0f2f8 25%,
+      #f8f9fc 50%,
+      #f2f0f8 75%,
+      #f8f9fc 100%
+    );
+  background-size: 100% 100%, 100% 100%, 100% 100%, 400% 400%;
+  animation: gradient 20s ease infinite;
 }
 
 @keyframes gradient {
   0%, 100% {
-    background-position: 0% 50%;
+    background-position: 0% 50%, 0% 0%, 0% 0%, 0% 50%;
   }
   50% {
-    background-position: 100% 50%;
+    background-position: 0% 50%, 0% 0%, 0% 0%, 100% 50%;
   }
 }
 
-/* Scrollbar styling */
+/* ── Pulse Glow animation ───────────────────────────────────────────────── */
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(254, 0, 91, 0.1), 0 0 60px rgba(254, 0, 91, 0.05);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(254, 0, 91, 0.2), 0 0 80px rgba(254, 0, 91, 0.1);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+/* ── Float animation ────────────────────────────────────────────────────── */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+/* ── Shimmer animation ──────────────────────────────────────────────────── */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 2s infinite;
+}
+
+/* Shimmer text effect */
+@keyframes shimmer-text {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+.animate-shimmer-text {
+  background-size: 200% auto;
+  animation: shimmer-text 3s linear infinite;
+}
+
+/* ── Glassmorphism utilities ────────────────────────────────────────────── */
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.dark .glass {
+  background: rgba(18, 18, 26, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.dark .glass-card {
+  background: rgba(18, 18, 26, 0.65);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.glass-header {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px) saturate(200%);
+  -webkit-backdrop-filter: blur(20px) saturate(200%);
+  border-bottom: 1px solid rgba(229, 231, 235, 0.5);
+}
+
+.dark .glass-header {
+  background: rgba(10, 10, 15, 0.75);
+  backdrop-filter: blur(20px) saturate(200%);
+  -webkit-backdrop-filter: blur(20px) saturate(200%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* ── Glow ring on hover ─────────────────────────────────────────────────── */
+.glow-ring {
+  position: relative;
+}
+
+.glow-ring::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: conic-gradient(from 0deg, #FE005B, #627EEA, #0052FF, #FE005B);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  z-index: -1;
+  filter: blur(8px);
+}
+
+.glow-ring:hover::before {
+  opacity: 0.3;
+}
+
+/* ── Noise texture overlay ──────────────────────────────────────────────── */
+.noise-overlay::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  opacity: 0.015;
+  z-index: 9999;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+}
+
+.dark .noise-overlay::after {
+  opacity: 0.03;
+}
+
+/* ── Scrollbar styling ──────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -70,28 +231,48 @@
   background: var(--muted);
 }
 
-/* Firefox scrollbar */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--card-border) transparent;
 }
 
-/* Shimmer animation for loading skeletons */
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-/* Muted foreground utility */
+/* ── Muted foreground utility ───────────────────────────────────────────── */
 .text-muted-foreground {
   color: var(--muted);
 }
 
-/* Foreground text */
 .text-foreground {
   color: var(--foreground);
+}
+
+/* ── Live indicator pulse ───────────────────────────────────────────────── */
+@keyframes live-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.5);
+  }
+}
+
+.animate-live-pulse {
+  animation: live-pulse 2s ease-in-out infinite;
+}
+
+/* ── Slide-in animation ─────────────────────────────────────────────────── */
+@keyframes slide-in-from-top {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-slide-in {
+  animation: slide-in-from-top 0.4s ease-out;
 }

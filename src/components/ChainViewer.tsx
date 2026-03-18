@@ -8,11 +8,14 @@ import { cn } from '../lib/utils'
 import { CHAINS, AGENT_COUNCIL_ADDRESS } from '../lib/constants'
 import type { ChainKey } from '../types'
 import { useChainData } from '../hooks/useChainData'
+import { useChainStats } from '../hooks/useChainStats'
 import { StatsCard } from './StatsCard'
 import { ActivityChart } from './ActivityChart'
 import { ChainTabs } from './ChainTabs'
 import { TransactionList } from './TransactionList'
 import { AddressChip } from './AddressChip'
+import { NetworkStats } from './NetworkStats'
+import { HeatmapCalendar } from './HeatmapCalendar'
 import { AgentCouncilPanel } from './AgentCouncilPanel'
 
 // ── Hero Header ─────────────────────────────────────────────────────────────
@@ -143,6 +146,21 @@ export function ChainViewer() {
     dataVersion,
   } = useChainData()
 
+  // We need AllChainsData for useChainStats, but we don't have direct access.
+  // Instead, we use the chainSummaries from the stats we already have.
+  // Build chain summaries from the useChainData stats
+  const chainSummaries = (['lukso', 'ethereum', 'base'] as const).map((chain) => ({
+    chain,
+    chainLabel: CHAINS[chain].name,
+    totalTransactions: stats[chain].totalTransactions,
+    last24hTransactions: stats[chain].last24hTransactions,
+    totalTokenTransfers: 0, // Not available from useChainData stats
+    balance: null as string | null,
+  }))
+
+  const totalLast24h = chainSummaries.reduce((s, c) => s + c.last24hTransactions, 0)
+  const grandTotal = chainSummaries.reduce((s, c) => s + c.totalTransactions, 0)
+
   const txCounts: Record<ChainKey, number> = {
     lukso: transactions.lukso.length,
     ethereum: transactions.ethereum.length,
@@ -168,6 +186,14 @@ export function ChainViewer() {
         </motion.div>
       )}
 
+      {/* Network Stats — compact strip above chain tabs */}
+      <NetworkStats
+        chainSummaries={chainSummaries}
+        totalLast24h={totalLast24h}
+        grandTotal={grandTotal}
+        isLoading={isLoading && grandTotal === 0}
+      />
+
       {/* Stats Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(['lukso', 'ethereum', 'base'] as const).map((key) => (
@@ -177,6 +203,13 @@ export function ChainViewer() {
 
       {/* Activity Chart */}
       <ActivityChart data={dailyActivity} isLoading={isLoading && dailyActivity.length === 0} />
+
+      {/* Activity Heatmap — below ActivityChart */}
+      <HeatmapCalendar
+        transactions={transactions}
+        activeChain={activeTab}
+        isLoading={isLoading && transactions.lukso.length === 0}
+      />
 
       {/* Chain Tabs + Transaction List */}
       <div className="space-y-4">
@@ -203,8 +236,8 @@ export function ChainViewer() {
         </AnimatePresence>
       </div>
 
-      {/* Agent Council Members */}
-      <AgentCouncilPanel />
+      {/* Agent Council Panel — at the bottom */}
+      <AgentCouncilPanel stats={stats} />
     </div>
   )
 }

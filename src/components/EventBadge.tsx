@@ -6,42 +6,60 @@ import { cn } from '../lib/utils'
 
 const EVENT_CONFIG: Record<
   EventType,
-  { label: string; icon: typeof Zap; color: string; bg: string; border: string }
+  {
+    label: string
+    icon: typeof Zap
+    color: string
+    gradient: string
+    gradientBorder: string
+    textColor: string
+    glowColor: string
+  }
 > = {
   'erc725x-executed': {
     label: 'Executed',
     icon: Zap,
-    color: 'text-orange-400',
-    bg: 'bg-orange-500/10',
-    border: 'border-orange-500/20',
+    color: 'text-orange-300',
+    gradient: 'bg-gradient-to-r from-orange-500/20 via-amber-500/15 to-red-500/10',
+    gradientBorder: 'border-orange-500/30',
+    textColor: 'text-orange-400',
+    glowColor: 'shadow-orange-500/10',
   },
   'erc725y-data-changed': {
     label: 'DataChanged',
     icon: Database,
-    color: 'text-blue-400',
-    bg: 'bg-blue-500/10',
-    border: 'border-blue-500/20',
+    color: 'text-blue-300',
+    gradient: 'bg-gradient-to-r from-blue-500/20 via-cyan-500/15 to-indigo-500/10',
+    gradientBorder: 'border-blue-500/30',
+    textColor: 'text-blue-400',
+    glowColor: 'shadow-blue-500/10',
   },
   'lsp7-transfer': {
     label: 'LSP7 Transfer',
     icon: ArrowRight,
-    color: 'text-emerald-400',
-    bg: 'bg-emerald-500/10',
-    border: 'border-emerald-500/20',
+    color: 'text-emerald-300',
+    gradient: 'bg-gradient-to-r from-emerald-500/20 via-green-500/15 to-teal-500/10',
+    gradientBorder: 'border-emerald-500/30',
+    textColor: 'text-emerald-400',
+    glowColor: 'shadow-emerald-500/10',
   },
   'lsp8-transfer': {
     label: 'LSP8 Transfer',
     icon: Gem,
-    color: 'text-purple-400',
-    bg: 'bg-purple-500/10',
-    border: 'border-purple-500/20',
+    color: 'text-purple-300',
+    gradient: 'bg-gradient-to-r from-purple-500/20 via-violet-500/15 to-fuchsia-500/10',
+    gradientBorder: 'border-purple-500/30',
+    textColor: 'text-purple-400',
+    glowColor: 'shadow-purple-500/10',
   },
   unknown: {
     label: 'Transaction',
     icon: Circle,
     color: 'text-gray-400',
-    bg: 'bg-gray-500/10',
-    border: 'border-gray-500/20',
+    gradient: 'bg-gradient-to-r from-gray-500/15 via-gray-400/10 to-gray-500/5',
+    gradientBorder: 'border-gray-500/20',
+    textColor: 'text-gray-400',
+    glowColor: 'shadow-gray-500/5',
   },
 }
 
@@ -59,9 +77,10 @@ export function EventBadge({ eventType, className, iconOnly = false }: EventBadg
     return (
       <span
         className={cn(
-          'inline-flex h-8 w-8 items-center justify-center rounded-lg border',
-          config.bg,
-          config.border,
+          'inline-flex h-8 w-8 items-center justify-center rounded-lg border shadow-sm',
+          config.gradient,
+          config.gradientBorder,
+          config.glowColor,
           className
         )}
       >
@@ -73,10 +92,11 @@ export function EventBadge({ eventType, className, iconOnly = false }: EventBadg
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
-        config.bg,
-        config.border,
-        config.color,
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm',
+        config.gradient,
+        config.gradientBorder,
+        config.textColor,
+        config.glowColor,
         className
       )}
     >

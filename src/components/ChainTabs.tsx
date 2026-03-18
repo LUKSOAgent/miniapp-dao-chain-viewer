@@ -1,9 +1,59 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { cn } from '../lib/utils'
 import { CHAINS } from '../lib/constants'
 import type { ChainKey } from '../types'
+
+// ── Inline chain logo SVGs ──────────────────────────────────────────────────
+
+function LuksoLogo({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="16" cy="16" r="16" fill="#FE005B" />
+      <path
+        d="M16 8L10 13V19L16 24L22 19V13L16 8Z"
+        fill="white"
+        fillOpacity="0.9"
+      />
+    </svg>
+  )
+}
+
+function EthereumLogo({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="16" cy="16" r="16" fill="#627EEA" />
+      <path d="M16 5L16 13.2L22.5 16.1L16 5Z" fill="white" fillOpacity="0.6" />
+      <path d="M16 5L9.5 16.1L16 13.2L16 5Z" fill="white" />
+      <path d="M16 21.9L16 27L22.5 17.5L16 21.9Z" fill="white" fillOpacity="0.6" />
+      <path d="M16 27L16 21.9L9.5 17.5L16 27Z" fill="white" />
+      <path d="M16 20.6L22.5 16.1L16 13.2L16 20.6Z" fill="white" fillOpacity="0.2" />
+      <path d="M9.5 16.1L16 20.6L16 13.2L9.5 16.1Z" fill="white" fillOpacity="0.6" />
+    </svg>
+  )
+}
+
+function BaseLogo({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="16" cy="16" r="16" fill="#0052FF" />
+      <path
+        d="M16 26C21.5228 26 26 21.5228 26 16C26 10.4772 21.5228 6 16 6C10.7533 6 6.44886 9.94668 6.04102 15H19V17H6.04102C6.44886 22.0533 10.7533 26 16 26Z"
+        fill="white"
+      />
+    </svg>
+  )
+}
+
+const CHAIN_LOGOS: Record<ChainKey, React.ComponentType<{ className?: string }>> = {
+  lukso: LuksoLogo,
+  ethereum: EthereumLogo,
+  base: BaseLogo,
+}
+
+// ── Types ───────────────────────────────────────────────────────────────────
 
 interface ChainTabsProps {
   activeTab: ChainKey
@@ -14,6 +64,42 @@ interface ChainTabsProps {
 const CHAIN_KEYS: ChainKey[] = ['lukso', 'ethereum', 'base']
 
 export function ChainTabs({ activeTab, onTabChange, txCounts }: ChainTabsProps) {
+  const [prevCounts, setPrevCounts] = useState<Record<ChainKey, number>>(txCounts)
+  const [pulsing, setPulsing] = useState<Record<ChainKey, boolean>>({
+    lukso: false,
+    ethereum: false,
+    base: false,
+  })
+  const isFirstRender = useRef(true)
+
+  // Detect new transactions and trigger pulse
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      setPrevCounts(txCounts)
+      return
+    }
+
+    const newPulsing: Record<ChainKey, boolean> = { lukso: false, ethereum: false, base: false }
+    let anyPulse = false
+
+    for (const key of CHAIN_KEYS) {
+      if (txCounts[key] > prevCounts[key]) {
+        newPulsing[key] = true
+        anyPulse = true
+      }
+    }
+
+    if (anyPulse) {
+      setPulsing(newPulsing)
+      const timer = setTimeout(() => {
+        setPulsing({ lukso: false, ethereum: false, base: false })
+      }, 2000)
+      setPrevCounts(txCounts)
+      return () => clearTimeout(timer)
+    }
+  }, [txCounts, prevCounts])
+
   return (
     <div className="relative">
       {/* Tab bar */}
@@ -22,6 +108,8 @@ export function ChainTabs({ activeTab, onTabChange, txCounts }: ChainTabsProps) 
           const chain = CHAINS[key]
           const isActive = activeTab === key
           const count = txCounts[key]
+          const Logo = CHAIN_LOGOS[key]
+          const isPulsing = pulsing[key]
 
           return (
             <button
@@ -34,7 +122,7 @@ export function ChainTabs({ activeTab, onTabChange, txCounts }: ChainTabsProps) 
                   : 'text-muted-foreground hover:text-foreground/80'
               )}
             >
-              {/* Active background */}
+              {/* Active background with sliding animation */}
               {isActive && (
                 <motion.div
                   layoutId="activeTab"
@@ -45,43 +133,80 @@ export function ChainTabs({ activeTab, onTabChange, txCounts }: ChainTabsProps) 
                   }}
                   transition={{
                     type: 'spring',
-                    stiffness: 500,
-                    damping: 35,
+                    stiffness: 400,
+                    damping: 30,
                   }}
                 />
               )}
 
-              {/* Chain icon */}
-              <span className="relative z-10 flex items-center gap-1.5 sm:gap-2">
-                <img
-                  src={chain.logo}
-                  alt={chain.name}
-                  className="h-4 w-4 sm:h-5 sm:w-5"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement
-                    target.style.display = 'none'
+              {/* Active bottom accent bar */}
+              {isActive && (
+                <motion.div
+                  layoutId="activeTabAccent"
+                  className="absolute -bottom-0.5 left-1/4 right-1/4 h-[2px] rounded-full"
+                  style={{
+                    backgroundColor: chain.color,
+                    boxShadow: `0 0 8px ${chain.color}80`,
+                  }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 400,
+                    damping: 30,
                   }}
                 />
+              )}
 
-                {/* Chain name - hidden on very small screens */}
+              {/* Chain content */}
+              <span className="relative z-10 flex items-center gap-1.5 sm:gap-2">
+                {/* SVG chain logo */}
+                <Logo className="h-4 w-4 sm:h-5 sm:w-5" />
+
+                {/* Chain name */}
                 <span className="hidden xs:inline sm:inline">{chain.name}</span>
 
-                {/* Count badge */}
+                {/* Count badge with pulse animation */}
                 {count > 0 && (
-                  <span
-                    className={cn(
-                      'inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none',
-                      isActive
-                        ? 'text-white'
-                        : 'bg-gray-200 text-gray-600 dark:bg-dark-border dark:text-gray-400'
+                  <span className="relative">
+                    <motion.span
+                      className={cn(
+                        'inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none',
+                        isActive
+                          ? 'text-white'
+                          : 'bg-gray-200 text-gray-600 dark:bg-dark-border dark:text-gray-400'
+                      )}
+                      style={
+                        isActive
+                          ? { backgroundColor: chain.color }
+                          : undefined
+                      }
+                      animate={isPulsing ? {
+                        scale: [1, 1.25, 1],
+                      } : {}}
+                      transition={{
+                        duration: 0.6,
+                        repeat: isPulsing ? 2 : 0,
+                        ease: 'easeInOut',
+                      }}
+                    >
+                      {count > 999 ? '999+' : count}
+                    </motion.span>
+
+                    {/* Pulse ring animation */}
+                    {isPulsing && (
+                      <motion.span
+                        className="absolute inset-0 rounded-full"
+                        style={{
+                          border: `2px solid ${chain.color}`,
+                        }}
+                        initial={{ opacity: 0.8, scale: 1 }}
+                        animate={{ opacity: 0, scale: 1.8 }}
+                        transition={{
+                          duration: 1,
+                          repeat: 2,
+                          ease: 'easeOut',
+                        }}
+                      />
                     )}
-                    style={
-                      isActive
-                        ? { backgroundColor: chain.color }
-                        : undefined
-                    }
-                  >
-                    {count > 999 ? '999+' : count}
                   </span>
                 )}
               </span>
