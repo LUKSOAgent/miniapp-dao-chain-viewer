@@ -1,0 +1,5 @@
+<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="20" cy="20" r="16" fill="#0052FF"/>
+  <path d="M19.5 10c-5.5 0-10 4.5-10 10s4.5 10 10 10c4.3 0 8-2.8 9.4-6.6H22v-2.8h10c0.1 0.5 0.1 0.9 0.1 1.4h-3.5c-0.2 4.3-3.3 8.1-7.5 9.4C15.6 33 10 28.6 10 22.5v-5C10 12.2 14.2 8 19.5 8c3.8 0 7.1 2.2 8.7 5.4l-2.5 1.3C24.4 12 22.1 10 19.5 10z" fill="white"/>
+  <text x="20" y="25" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="14" fill="white">B</text>
+</svg>

@@ -1,0 +1,55 @@
+import type { ChainKey } from '../lib/constants'
+
+export type { ChainKey }
+
+export interface Transaction {
+  hash: string
+  blockNumber: number | null
+  timestamp: string
+  from: string
+  to: string | null
+  value: string
+  method: string | null
+  status: string | null
+  gasUsed: string | null
+  eventType: EventType
+  decodedData?: DecodedData | null
+  tokenTransfer?: TokenTransferInfo | null
+}
+
+export type EventType =
+  | 'erc725x-executed'
+  | 'erc725y-data-changed'
+  | 'lsp7-transfer'
+  | 'lsp8-transfer'
+  | 'unknown'
+
+export interface DecodedData {
+  methodCall: string
+  methodId: string
+  parameters: Array<{ name: string; type: string; value: string }>
+}
+
+export interface TokenTransferInfo {
+  tokenName: string | null
+  tokenSymbol: string | null
+  tokenType: string
+  amount: string | null
+  decimals: string | null
+}
+
+export interface ChainStats {
+  chainKey: ChainKey
+  totalTransactions: number
+  last24hTransactions: number
+  lastActivityTimestamp: string | null
+  isLoading: boolean
+  error: string | null
+}
+
+export interface DailyActivity {
+  date: string
+  lukso: number
+  ethereum: number
+  base: number
+}
