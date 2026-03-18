@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import { motion, AnimatePresence } from 'framer-motion'
 import { RefreshCw, Clock, Wifi } from 'lucide-react'
 import { format } from 'date-fns'
@@ -10,7 +11,8 @@ import type { ChainKey } from '../types'
 import { useChainData } from '../hooks/useChainData'
 import { useChainStats } from '../hooks/useChainStats'
 import { StatsCard } from './StatsCard'
-import { ActivityChart } from './ActivityChart'
+// ActivityChart uses recharts which accesses window during SSR — load client-only
+const ActivityChart = dynamic(() => import('./ActivityChart').then((m) => m.ActivityChart), { ssr: false })
 import { ChainTabs } from './ChainTabs'
 import { TransactionList } from './TransactionList'
 import { AddressChip } from './AddressChip'
