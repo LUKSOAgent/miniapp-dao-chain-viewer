@@ -13,6 +13,7 @@ import { ActivityChart } from './ActivityChart'
 import { ChainTabs } from './ChainTabs'
 import { TransactionList } from './TransactionList'
 import { AddressChip } from './AddressChip'
+import { AgentCouncilPanel } from './AgentCouncilPanel'
 
 // ── Hero Header ─────────────────────────────────────────────────────────────
 
@@ -201,6 +202,9 @@ export function ChainViewer() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* Agent Council Members */}
+      <AgentCouncilPanel />
     </div>
   )
 }
