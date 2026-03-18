@@ -12,7 +12,7 @@ interface AgentCardProps {
   profile?: UPProfile
   loading?: boolean
   hasRecentActivity?: boolean
-  activeChainCount?: number
+  activeChains?: ChainKey[]
 }
 
 function truncateAddress(address: string): string {
@@ -41,7 +41,7 @@ export function AgentCard({
   profile,
   loading = false,
   hasRecentActivity = false,
-  activeChainCount = 1,
+  activeChains = [],
 }: AgentCardProps) {
   const [copied, setCopied] = useState(false)
 
@@ -137,24 +137,25 @@ export function AgentCard({
             {/* Live indicator — only if recent activity */}
             {hasRecentActivity && <LiveIndicator />}
 
-            {/* Chain badge */}
-            <span
-              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-              style={{
-                backgroundColor: `${chain.color}22`,
-                color: chain.color,
-                border: `1px solid ${chain.color}44`,
-              }}
-            >
-              {chain.name}
-            </span>
-
-            {/* Active on X chains badge */}
-            {activeChainCount > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-white/40">
-                {activeChainCount} chain{activeChainCount !== 1 ? 's' : ''}
-              </span>
-            )}
+            {/* Chain badges — one per active chain */}
+            <div className="flex flex-col items-end gap-1">
+              {(activeChains.length > 0 ? activeChains : [member.chain]).map((chainKey) => {
+                const c = CHAINS[chainKey]
+                return (
+                  <span
+                    key={chainKey}
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                    style={{
+                      backgroundColor: `${c.color}22`,
+                      color: c.color,
+                      border: `1px solid ${c.color}44`,
+                    }}
+                  >
+                    {c.name}
+                  </span>
+                )
+              })}
+            </div>
           </div>
         </div>
 

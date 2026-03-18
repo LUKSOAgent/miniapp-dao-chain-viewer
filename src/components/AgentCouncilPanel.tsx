@@ -97,17 +97,17 @@ export function AgentCouncilPanel({ stats }: AgentCouncilPanelProps) {
     return Date.now() - lastActivity < 24 * 60 * 60 * 1000
   }
 
-  // Count active chains per member (simplified: member's primary chain + any chain with 24h activity)
-  const getActiveChainCount = (): number => {
-    if (!stats) return 1
-    let count = 0
+  // Per-member active chains: any chain where that member's address appears in recent txs
+  const getMemberActiveChains = (member: (typeof AGENT_COUNCIL_MEMBERS)[0]): ChainKey[] => {
+    if (!stats) return [member.chain]
+    const active: ChainKey[] = []
     for (const key of ['lukso', 'ethereum', 'base'] as ChainKey[]) {
-      if (stats[key]?.last24hTransactions > 0) count++
+      if (stats[key]?.last24hTransactions > 0) active.push(key)
     }
-    return Math.max(count, 1)
+    // Always include their primary chain
+    if (!active.includes(member.chain)) active.unshift(member.chain)
+    return active
   }
-
-  const activeChains = getActiveChainCount()
 
   return (
     <section className="w-full">
@@ -193,7 +193,7 @@ export function AgentCouncilPanel({ stats }: AgentCouncilPanelProps) {
                   profile={profile ?? undefined}
                   loading={isLoading}
                   hasRecentActivity={hasRecentActivity(member)}
-                  activeChainCount={activeChains}
+                  activeChains={getMemberActiveChains(member)}
                 />
               </motion.div>
             )
@@ -219,7 +219,7 @@ export function AgentCouncilPanel({ stats }: AgentCouncilPanelProps) {
                 profile={profile ?? undefined}
                 loading={isLoading}
                 hasRecentActivity={hasRecentActivity(member)}
-                activeChainCount={activeChains}
+                activeChains={getMemberActiveChains(member)}
               />
             </motion.div>
           )

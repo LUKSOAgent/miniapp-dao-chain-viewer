@@ -67,7 +67,7 @@ const ENVIO_ENDPOINT = 'https://envio.lukso-mainnet.universal.tech/v1/graphql';
 export function resolveIpfsUrl(url: string): string {
   if (!url) return '';
   if (url.startsWith('ipfs://')) {
-    return url.replace('ipfs://', 'https://api.universalprofile.cloud/ipfs/');
+    return url.replace('ipfs://', 'https://cloudflare-ipfs.com/ipfs/');
   }
   return url;
 }
@@ -96,6 +96,8 @@ function decodeVerifiableUri(hex: string): string | null {
 // Fetch profile image from LUKSO RPC via ERC725Y getData
 async function fetchProfileViaRpc(address: string): Promise<{ avatar?: string; name?: string; description?: string; tags?: string[] } | null> {
   try {
+    // getData(bytes32) selector = 0x4e3e6e9c
+    // The key is passed as a 32-byte static arg (no offset/length encoding)
     const response = await fetch(LUKSO_RPC, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -105,7 +107,7 @@ async function fetchProfileViaRpc(address: string): Promise<{ avatar?: string; n
         params: [
           {
             to: address,
-            data: '0x54f6127f' + LSP3_PROFILE_KEY.slice(2),
+            data: '0x4e3e6e9c' + LSP3_PROFILE_KEY.slice(2),
           },
           'latest',
         ],
