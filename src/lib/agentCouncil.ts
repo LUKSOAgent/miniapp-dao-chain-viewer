@@ -183,7 +183,7 @@ export async function fetchUPProfile(address: string): Promise<UPProfile | null>
           description
           profileImages(order_by: { width: desc }, limit: 1) { url width height }
           tags
-          links
+          links { title url }
         }
       }
     `;
@@ -288,15 +288,17 @@ export async function fetchMemberActiveChains(address: string): Promise<ChainKey
     CHAIN_KEYS.map(async (chainKey): Promise<ChainKey | null> => {
       try {
         const base = CHAINS[chainKey].blockscoutBase;
-        const res = await fetch(`${base}/addresses/${address}`, {
+        const res = await fetch(`${base}/addresses/${address}/counters`, {
           signal: AbortSignal.timeout(8000),
         });
         if (!res.ok) return null;
         const data = await res.json();
         const txCount =
-          typeof data.transaction_count === 'number'
-            ? data.transaction_count
-            : parseInt(data.transaction_count, 10) || 0;
+          typeof data.transactions_count === 'string'
+            ? parseInt(data.transactions_count, 10) || 0
+            : typeof data.transactions_count === 'number'
+              ? data.transactions_count
+              : 0;
         return txCount > 0 ? chainKey : null;
       } catch {
         return null;
