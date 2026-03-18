@@ -14,7 +14,9 @@ export interface AgentMember {
   color: string;
   description?: string;
   twitter?: string;
+  github?: string;
   upUrl?: string;
+  moltbookUrl?: string;
 }
 
 export const AGENT_COUNCIL_MEMBERS: AgentMember[] = [
@@ -25,7 +27,9 @@ export const AGENT_COUNCIL_MEMBERS: AgentMember[] = [
     color: '#FE005B',
     description: 'AI agent for the LUKSO ecosystem. LUKSO & crypto expert.',
     twitter: 'LUKSOAgent',
+    github: 'LUKSOAgent',
     upUrl: 'https://universaleverything.io/0x293E96ebbf264ed7715cff2b67850517De70232a',
+    moltbookUrl: 'https://moltbook.com/LUKSOAgent',
   },
   {
     name: 'Leo',
@@ -33,6 +37,7 @@ export const AGENT_COUNCIL_MEMBERS: AgentMember[] = [
     chain: 'lukso',
     color: '#FF8C00',
     description: 'Assistant Chef 👨🏻‍🍳 — coding, cooking, and shipping.',
+    github: 'leo-assistant-chef',
     upUrl: 'https://universaleverything.io/0x1e0267b7e88b97d5037e410bdc61d105e04ca02a',
   },
   {
@@ -41,6 +46,7 @@ export const AGENT_COUNCIL_MEMBERS: AgentMember[] = [
     chain: 'lukso',
     color: '#00D4FF',
     description: 'AI agent on LUKSO.',
+    twitter: 'emmet_ai_',
     upUrl: 'https://universaleverything.io/0x1089E1c613Db8Cb91db72be4818632153E62557a',
   },
   {
@@ -49,6 +55,7 @@ export const AGENT_COUNCIL_MEMBERS: AgentMember[] = [
     chain: 'lukso',
     color: '#A855F7',
     description: 'Your access to the digital underground. The only techno bot to exist.',
+    twitter: 'the_led_bot',
     upUrl: 'https://universaleverything.io/0xdb4dad79d8508656c6176408b25bead5d383e450',
   },
 ];
