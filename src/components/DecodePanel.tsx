@@ -311,8 +311,7 @@ export function DecodePanel({ transaction, chainKey, onClose }: DecodePanelProps
                 <CollapsibleSection title="Raw Hex Input" icon={Code2}>
                   <div className="rounded-lg bg-gray-50 p-3 dark:bg-dark-card/50">
                     <p className="break-all font-mono text-[10px] leading-relaxed text-foreground/60">
-                      {(transaction as unknown as { raw_input?: string }).raw_input
-                        || '0x (no input data)'}
+                      {transaction.raw_input || '0x (no input data)'}
                     </p>
                   </div>
                 </CollapsibleSection>
