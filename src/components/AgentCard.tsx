@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { Copy, Check, ExternalLink, Twitter } from 'lucide-react'
+import { Copy, Check, ExternalLink, Twitter, Github, BookOpen } from 'lucide-react'
 import { CHAINS } from '../lib/constants'
 import type { ChainKey } from '../lib/constants'
 import type { AgentMember, UPProfile } from '../lib/agentCouncil'
@@ -254,7 +254,29 @@ export function AgentCard({
               className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-400 dark:text-white/30 hover:text-gray-700 dark:hover:text-white transition-colors"
             >
               <Twitter className="h-3 w-3" />
-              {member.twitter}
+              @{member.twitter.replace('@', '')}
+            </a>
+          )}
+          {member.github && (
+            <a
+              href={`https://github.com/${member.github}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-400 dark:text-white/30 hover:text-gray-700 dark:hover:text-white transition-colors"
+            >
+              <Github className="h-3 w-3" />
+              {member.github}
+            </a>
+          )}
+          {member.moltbookUrl && (
+            <a
+              href={member.moltbookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-400 dark:text-white/30 hover:text-gray-700 dark:hover:text-white transition-colors"
+            >
+              <BookOpen className="h-3 w-3" />
+              Moltbook
             </a>
           )}
         </div>

@@ -1,0 +1,54 @@
+'use client';
+
+import Image from 'next/image';
+import { UPProfile } from '@/lib/agentCouncil';
+
+interface Props {
+  address: string;
+  profile?: UPProfile | null;
+  explorerBase?: string;
+  className?: string;
+  showFull?: boolean;
+}
+
+function truncate(addr: string) {
+  if (!addr || addr.length < 12) return addr;
+  return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+}
+
+export function AddressWithProfile({ address, profile, explorerBase, className = '' }: Props) {
+  const displayName = profile?.name || truncate(address);
+  const avatarUrl = profile?.avatar;
+
+  return (
+    <a
+      href={explorerBase ? `${explorerBase}/address/${address}` : undefined}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex items-center gap-1.5 min-w-0 group ${className}`}
+      title={address}
+    >
+      {avatarUrl ? (
+        <div className="relative w-5 h-5 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-white/20">
+          <Image
+            src={avatarUrl}
+            alt={displayName}
+            fill
+            className="object-cover"
+            unoptimized
+          />
+        </div>
+      ) : (
+        <div
+          className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center text-[9px] font-bold text-white ring-1 ring-white/20"
+          style={{ background: `hsl(${Math.abs(address.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % 360}, 60%, 45%)` }}
+        >
+          {displayName.slice(0, 2).toUpperCase()}
+        </div>
+      )}
+      <span className="truncate text-sm font-mono group-hover:text-white/90 transition-colors">
+        {displayName}
+      </span>
+    </a>
+  );
+}

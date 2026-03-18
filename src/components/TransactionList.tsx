@@ -21,6 +21,8 @@ import type { ChainKey, Transaction, EventType } from '../types'
 import { EventBadge } from './EventBadge'
 import { AddressChip } from './AddressChip'
 import { DecodePanel } from './DecodePanel'
+import { useAddressProfiles, ProfileMap } from '@/hooks/useAddressProfiles'
+import { AddressWithProfile } from './AddressWithProfile'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -208,9 +210,10 @@ interface TxRowProps {
   chainKey: ChainKey
   index: number
   onSelect: (tx: Transaction) => void
+  addressProfiles?: ProfileMap
 }
 
-function TransactionRow({ tx, chainKey, index, onSelect }: TxRowProps) {
+function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRowProps) {
   const [expanded, setExpanded] = useState(false)
   const chain = CHAINS[chainKey]
   const txUrl = `${chain.explorerUrl}/tx/${tx.hash}`
@@ -259,19 +262,17 @@ function TransactionRow({ tx, chainKey, index, onSelect }: TxRowProps) {
 
         {/* From → To (hidden on mobile) */}
         <div className="hidden min-w-0 flex-1 items-center gap-1 lg:flex">
-          <AddressChip
+          <AddressWithProfile
             address={tx.from}
-            explorerUrl={chain.explorerUrl}
-            showCopy={false}
-            showLink={false}
+            profile={addressProfiles?.get(tx.from.toLowerCase())}
+            explorerBase={chain.explorerUrl}
           />
           <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground" />
           {tx.to ? (
-            <AddressChip
+            <AddressWithProfile
               address={tx.to}
-              explorerUrl={chain.explorerUrl}
-              showCopy={false}
-              showLink={false}
+              profile={addressProfiles?.get(tx.to.toLowerCase())}
+              explorerBase={chain.explorerUrl}
             />
           ) : (
             <span className="text-xs italic text-muted-foreground">Contract Create</span>
@@ -464,9 +465,10 @@ interface GroupSectionProps {
   chainKey: ChainKey
   onSelectTx: (tx: Transaction) => void
   defaultOpen?: boolean
+  addressProfiles?: ProfileMap
 }
 
-function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen = true }: GroupSectionProps) {
+function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen = true, addressProfiles }: GroupSectionProps) {
   const [open, setOpen] = useState(defaultOpen)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const Icon = group.icon
@@ -523,6 +525,7 @@ function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen =
                     chainKey={chainKey}
                     index={i}
                     onSelect={onSelectTx}
+                    addressProfiles={addressProfiles}
                   />
                 ))}
               </AnimatePresence>
@@ -560,6 +563,18 @@ interface TransactionListProps {
 export function TransactionList({ transactions, chainKey, isLoading }: TransactionListProps) {
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null)
   const chain = CHAINS[chainKey]
+
+  // Collect unique addresses from transactions
+  const allAddresses = useMemo(() => {
+    const addrs = new Set<string>()
+    transactions.forEach(tx => {
+      if (tx.from) addrs.add(tx.from.toLowerCase())
+      if (tx.to) addrs.add(tx.to.toLowerCase())
+    })
+    return Array.from(addrs)
+  }, [transactions])
+
+  const addressProfiles = useAddressProfiles(allAddresses)
 
   // Group transactions by type
   const groupedTxs = useMemo(() => {
@@ -641,6 +656,7 @@ export function TransactionList({ transactions, chainKey, isLoading }: Transacti
             chainKey={chainKey}
             onSelectTx={setSelectedTx}
             defaultOpen={groupedTxs[group.key].length > 0 && groupedTxs[group.key].length <= 50}
+            addressProfiles={addressProfiles}
           />
         ))}
       </div>
