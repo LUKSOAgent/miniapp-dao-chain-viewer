@@ -23,6 +23,7 @@ export type EventType =
   | 'erc725y-data-changed'
   | 'lsp7-transfer'
   | 'lsp8-transfer'
+  | 'contract-creation'
   | 'unknown'
 
 export interface DecodedData {

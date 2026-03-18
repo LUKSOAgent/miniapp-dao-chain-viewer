@@ -1,21 +1,23 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
+import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
-import { RefreshCw, Clock, Wifi } from 'lucide-react'
+import { RefreshCw, Clock, Wifi, Copy, Check, ExternalLink } from 'lucide-react'
 import { format } from 'date-fns'
 import { cn } from '../lib/utils'
 import { CHAINS, AGENT_COUNCIL_ADDRESS } from '../lib/constants'
 import type { ChainKey } from '../types'
 import { useChainData } from '../hooks/useChainData'
 import { useChainStats } from '../hooks/useChainStats'
+import { fetchUPProfile } from '../lib/agentCouncil'
+import type { UPProfile } from '../lib/agentCouncil'
 import { StatsCard } from './StatsCard'
 // ActivityChart uses recharts which accesses window during SSR — load client-only
 const ActivityChart = dynamic(() => import('./ActivityChart').then((m) => m.ActivityChart), { ssr: false })
 import { ChainTabs } from './ChainTabs'
 import { TransactionList } from './TransactionList'
-import { AddressChip } from './AddressChip'
 import { NetworkStats } from './NetworkStats'
 import { HeatmapCalendar } from './HeatmapCalendar'
 import { AgentCouncilPanel } from './AgentCouncilPanel'
@@ -23,18 +25,67 @@ import { AgentCouncilPanel } from './AgentCouncilPanel'
 // ── Hero Header ─────────────────────────────────────────────────────────────
 
 function HeroHeader() {
+  const [profile, setProfile] = useState<UPProfile | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchUPProfile(AGENT_COUNCIL_ADDRESS).then((p) => {
+      if (!cancelled) setProfile(p)
+    })
+    return () => { cancelled = true }
+  }, [])
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(AGENT_COUNCIL_ADDRESS)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = AGENT_COUNCIL_ADDRESS
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  const explorerUrl = `${CHAINS.lukso.explorerUrl}/address/${AGENT_COUNCIL_ADDRESS}`
+  const displayName = profile?.name || 'Agent Council'
+  const truncatedAddr = `${AGENT_COUNCIL_ADDRESS.slice(0, 6)}…${AGENT_COUNCIL_ADDRESS.slice(-4)}`
+
   return (
     <div className="relative mb-8 text-center">
       {/* Background glow */}
       <div className="pointer-events-none absolute inset-0 -top-20 mx-auto h-40 w-80 rounded-full bg-lukso/5 blur-[100px] dark:bg-lukso/10" />
 
+      {/* Avatar + Name */}
       <motion.div
+        className="flex flex-col items-center gap-3"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
       >
+        {/* Profile avatar */}
+        {profile?.avatar ? (
+          <div className="relative h-16 w-16 overflow-hidden rounded-full ring-2 ring-lukso/40 shadow-lg shadow-lukso/20 sm:h-20 sm:w-20">
+            <Image
+              src={profile.avatar}
+              alt={displayName}
+              fill
+              className="object-cover"
+              unoptimized
+            />
+          </div>
+        ) : (
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-lukso to-purple-500 text-xl font-bold text-white ring-2 ring-lukso/40 shadow-lg shadow-lukso/20 sm:h-20 sm:w-20 sm:text-2xl">
+            {displayName.slice(0, 2).toUpperCase()}
+          </div>
+        )}
+
         <h1 className="bg-gradient-to-r from-lukso via-purple-400 to-base bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-5xl">
-          Agent Council
+          {displayName}
         </h1>
       </motion.div>
 
@@ -74,18 +125,46 @@ function HeroHeader() {
         ))}
       </motion.div>
 
-      {/* Tracked address */}
+      {/* Tracked address chip (compact, below name) */}
       <motion.div
         className="mt-3 flex justify-center"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.5 }}
       >
-        <AddressChip
-          address={AGENT_COUNCIL_ADDRESS}
-          explorerUrl={CHAINS.lukso.explorerUrl}
-          className="bg-gray-50 dark:bg-dark-card"
-        />
+        <span
+          className={cn(
+            'group inline-flex items-center gap-1.5 rounded-md px-2 py-0.5',
+            'bg-gray-50 dark:bg-dark-card',
+            'transition-colors hover:bg-gray-200 dark:hover:bg-white/10',
+          )}
+        >
+          <span className="font-mono text-xs text-muted-foreground">
+            {truncatedAddr}
+          </span>
+
+          <button
+            onClick={handleCopy}
+            className="ml-0.5 opacity-0 transition-opacity group-hover:opacity-100"
+            title={copied ? 'Copied!' : 'Copy address'}
+          >
+            {copied ? (
+              <Check className="h-3 w-3 text-emerald-400" />
+            ) : (
+              <Copy className="h-3 w-3 text-muted-foreground" />
+            )}
+          </button>
+
+          <a
+            href={explorerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-0.5 opacity-0 transition-opacity group-hover:opacity-100"
+            title="View on explorer"
+          >
+            <ExternalLink className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+          </a>
+        </span>
       </motion.div>
     </div>
   )

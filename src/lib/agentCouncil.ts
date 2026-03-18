@@ -1,3 +1,6 @@
+import type { ChainKey } from './constants';
+import { CHAINS, CHAIN_KEYS } from './constants';
+
 export interface UPProfile {
   name: string;
   description?: string;
@@ -10,7 +13,7 @@ export interface UPProfile {
 export interface AgentMember {
   name: string;
   address: string;
-  chain: 'lukso' | 'ethereum' | 'base';
+  chain: ChainKey;
   color: string;
   description?: string;
   twitter?: string;
@@ -78,14 +81,23 @@ const LUKSO_RPC = 'https://rpc.mainnet.lukso.network';
 // LSP3Profile data key (keccak256 of 'LSP3Profile')
 const LSP3_PROFILE_KEY = '0x5ef83ad9559033e6e941db7d7c495acdce616347d28e90c7ce47cbfcfcad3bc5';
 
-// Decode VerifiableURI: bytes2 (hash function) + bytes32 (hash) + bytes (uri)
+// Decode VerifiableURI (LSP2 encoding):
+//   2 bytes: verification method
+//   4 bytes: hash function id (e.g. 0x6f357c6a = keccak256(utf8))
+//   2 bytes: hash length (e.g. 0x0020 = 32)
+//   N bytes: hash (typically 32)
+//   rest:    the actual URI (utf8)
 function decodeVerifiableUri(hex: string): string | null {
   try {
-    // Remove 0x prefix
     const data = hex.startsWith('0x') ? hex.slice(2) : hex;
-    if (data.length < 68) return null;
-    // First 2 bytes = hash function selector, next 32 bytes = hash, rest = URI
-    const uriHex = data.slice(68);
+    // Minimum: 2+4+2+32 = 40 bytes = 80 hex chars + at least 1 char URI
+    if (data.length < 82) return null;
+    // Read hash length from bytes 6-7 (hex offset 12-16)
+    const hashLen = parseInt(data.slice(12, 16), 16);
+    // URI starts after: 2 method + 4 hashFnId + 2 hashLen + hashLen bytes
+    const uriOffset = (2 + 4 + 2 + hashLen) * 2; // in hex chars
+    if (data.length <= uriOffset) return null;
+    const uriHex = data.slice(uriOffset);
     const uri = Buffer.from(uriHex, 'hex').toString('utf8');
     return uri || null;
   } catch {
@@ -169,9 +181,9 @@ export async function fetchUPProfile(address: string): Promise<UPProfile | null>
         Profile(where: { id: { _ilike: $id } }) {
           name
           description
-          profileImageUrl
+          profileImages(order_by: { width: desc }, limit: 1) { url width height }
           tags
-          links
+          links { title url }
         }
       }
     `;
@@ -193,38 +205,32 @@ export async function fetchUPProfile(address: string): Promise<UPProfile | null>
       if (profiles && profiles.length > 0) {
         const profile = profiles[0];
 
-        // Parse links for Twitter
+        // Extract avatar from profileImages relation
+        const avatarUrl = profile.profileImages?.[0]?.url;
+
+        // links and tags come back as structured data from Envio (not JSON strings)
         let twitter: string | undefined;
         let links: Array<{ title: string; url: string }> | undefined;
-        if (profile.links) {
-          try {
-            const parsed = typeof profile.links === 'string' ? JSON.parse(profile.links) : profile.links;
-            if (Array.isArray(parsed)) {
-              links = parsed;
-              const twitterLink = parsed.find((l: { title?: string; url?: string }) =>
-                l.url?.includes('twitter.com') || l.url?.includes('x.com')
-              );
-              if (twitterLink?.url) {
-                const match = twitterLink.url.match(/(?:twitter\.com|x\.com)\/([^/?]+)/);
-                twitter = match?.[1];
-              }
-            }
-          } catch { /* ignore */ }
+        if (Array.isArray(profile.links)) {
+          links = profile.links;
+          const twitterLink = profile.links.find((l: { title?: string; url?: string }) =>
+            l.url?.includes('twitter.com') || l.url?.includes('x.com')
+          );
+          if (twitterLink?.url) {
+            const match = twitterLink.url.match(/(?:twitter\.com|x\.com)\/([^/?]+)/);
+            twitter = match?.[1];
+          }
         }
 
-        // Parse tags
-        let tags: string[] | undefined;
-        if (profile.tags) {
-          try {
-            tags = typeof profile.tags === 'string' ? JSON.parse(profile.tags) : profile.tags;
-          } catch { /* ignore */ }
-        }
+        const tags: string[] | undefined = Array.isArray(profile.tags)
+          ? profile.tags.slice(0, 5)
+          : undefined;
 
         envioProfile = {
           name: profile.name || '',
           description: profile.description || '',
-          avatar: profile.profileImageUrl ? resolveIpfsUrl(profile.profileImageUrl) : undefined,
-          tags: tags?.slice(0, 5),
+          avatar: avatarUrl ? resolveIpfsUrl(avatarUrl) : undefined,
+          tags,
           links,
           twitter,
         };
@@ -259,4 +265,59 @@ export async function fetchUPProfile(address: string): Promise<UPProfile | null>
   } catch {
     return null;
   }
+}
+
+// ── Dynamic multi-chain detection via Blockscout v2 ──────────────────────────
+
+const activeChainsCache = new Map<string, { chains: ChainKey[]; ts: number }>();
+const ACTIVE_CHAINS_TTL = 5 * 60 * 1000; // 5 minutes
+
+/**
+ * Query all chain Blockscout endpoints in parallel to determine which chains
+ * an address has transactions on (transaction_count > 0).
+ * Results are cached for 5 minutes.
+ */
+export async function fetchMemberActiveChains(address: string): Promise<ChainKey[]> {
+  const key = address.toLowerCase();
+  const cached = activeChainsCache.get(key);
+  if (cached && Date.now() - cached.ts < ACTIVE_CHAINS_TTL) {
+    return cached.chains;
+  }
+
+  const results = await Promise.allSettled(
+    CHAIN_KEYS.map(async (chainKey): Promise<ChainKey | null> => {
+      try {
+        const base = CHAINS[chainKey].blockscoutBase;
+        const res = await fetch(`${base}/addresses/${address}/counters`, {
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const txCount =
+          typeof data.transactions_count === 'string'
+            ? parseInt(data.transactions_count, 10) || 0
+            : typeof data.transactions_count === 'number'
+              ? data.transactions_count
+              : 0;
+        return txCount > 0 ? chainKey : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  const chains = results
+    .map((r) => (r.status === 'fulfilled' ? r.value : null))
+    .filter((c): c is ChainKey => c !== null);
+
+  // Always include at least the primary chain for council members
+  if (chains.length === 0) {
+    const member = AGENT_COUNCIL_MEMBERS.find(
+      (m) => m.address.toLowerCase() === key
+    );
+    if (member) chains.push(member.chain);
+  }
+
+  activeChainsCache.set(key, { chains, ts: Date.now() });
+  return chains;
 }

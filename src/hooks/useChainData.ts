@@ -15,6 +15,11 @@ import type { Transaction, ChainStats, EventType, DailyActivity } from '../types
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function classifyEvent(tx: BlockscoutTx): EventType {
+  // Contract creation: `to` is null (deploying a new contract)
+  if (!tx.to) {
+    return 'contract-creation'
+  }
+
   const method = tx.method?.toLowerCase() ?? ''
   const rawInput = tx.raw_input ?? ''
 
@@ -87,6 +92,9 @@ function normalizeTransfer(t: BlockscoutTokenTransfer): Transaction | null {
 }
 
 function normalizeInternalTx(itx: BlockscoutInternalTx): Transaction {
+  // Detect CREATE/CREATE2 internal transactions (contract deployments)
+  const isCreate = itx.type?.toLowerCase().includes('create') || !!itx.created_contract
+
   return {
     hash: itx.transaction_hash,
     blockNumber: itx.block ?? itx.block_number ?? null,
@@ -97,7 +105,7 @@ function normalizeInternalTx(itx: BlockscoutInternalTx): Transaction {
     method: itx.type, // call, create, delegatecall, etc.
     status: itx.success ? 'ok' : 'error',
     gasUsed: null,
-    eventType: 'unknown', // will be reclassified if parent tx is in the map
+    eventType: isCreate ? 'contract-creation' : 'unknown',
   }
 }
 
@@ -205,8 +213,14 @@ export function useChainData(): UseChainDataReturn {
           if (!itx.transaction_hash) continue
           if (!txMap.has(itx.transaction_hash)) {
             txMap.set(itx.transaction_hash, normalizeInternalTx(itx))
+          } else {
+            // Enrich existing tx: promote contract-creation from internal tx data
+            const existing = txMap.get(itx.transaction_hash)!
+            const normalized = normalizeInternalTx(itx)
+            if (normalized.eventType === 'contract-creation' && existing.eventType === 'unknown') {
+              existing.eventType = 'contract-creation'
+            }
           }
-          // Internal txs don't override existing — parent tx has better data
         }
 
         for (const t of chainData.tokenTransfers) {

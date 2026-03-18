@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { Users, ChevronLeft, ChevronRight } from 'lucide-react'
-import { AGENT_COUNCIL_MEMBERS, fetchUPProfile } from '../lib/agentCouncil'
+import { AGENT_COUNCIL_MEMBERS, fetchUPProfile, fetchMemberActiveChains } from '../lib/agentCouncil'
 import type { UPProfile } from '../lib/agentCouncil'
 import { AgentCard } from './AgentCard'
 import { LiveIndicator } from './LiveIndicator'
@@ -34,6 +34,7 @@ interface AgentCouncilPanelProps {
 export function AgentCouncilPanel({ stats }: AgentCouncilPanelProps) {
   const [profiles, setProfiles] = useState<Record<string, UPProfile | null>>({})
   const [loadingMap, setLoadingMap] = useState<Record<string, boolean>>({})
+  const [memberChains, setMemberChains] = useState<Record<string, ChainKey[]>>({})
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
@@ -57,7 +58,18 @@ export function AgentCouncilPanel({ stats }: AgentCouncilPanelProps) {
       }
     })
 
-    Promise.allSettled(fetches)
+    // Fetch active chains for each member in parallel
+    const chainFetches = membersWithAddress.map(async (member) => {
+      try {
+        const chains = await fetchMemberActiveChains(member.address)
+        setMemberChains((prev) => ({ ...prev, [member.address]: chains }))
+      } catch {
+        // Fallback: use primary chain
+        setMemberChains((prev) => ({ ...prev, [member.address]: [member.chain] }))
+      }
+    })
+
+    Promise.allSettled([...fetches, ...chainFetches])
   }, [])
 
   // Check scroll state
@@ -97,11 +109,9 @@ export function AgentCouncilPanel({ stats }: AgentCouncilPanelProps) {
     return Date.now() - lastActivity < 24 * 60 * 60 * 1000
   }
 
-  // Per-member active chains: show primary chain only.
-  // Global stats don't carry per-address breakdowns, so we can't filter per member.
-  // When council members have multi-chain addresses, revisit with per-address data.
+  // Per-member active chains: dynamically detected via Blockscout v2
   const getMemberActiveChains = (member: (typeof AGENT_COUNCIL_MEMBERS)[0]): ChainKey[] => {
-    return [member.chain]
+    return memberChains[member.address] || [member.chain]
   }
 
   return (

@@ -13,6 +13,7 @@ import {
   Database,
   Gem,
   Circle,
+  FileCode,
 } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { cn } from '../lib/utils'
@@ -83,6 +84,14 @@ const TX_GROUPS: TxGroup[] = [
     color: 'text-emerald-400',
     gradient: 'from-emerald-500/10 to-green-500/5',
     eventTypes: ['lsp7-transfer', 'lsp8-transfer'],
+  },
+  {
+    key: 'contract-creation',
+    label: 'Contract Deployments',
+    icon: FileCode,
+    color: 'text-pink-400',
+    gradient: 'from-pink-500/10 to-rose-500/5',
+    eventTypes: ['contract-creation'],
   },
   {
     key: 'regular',
