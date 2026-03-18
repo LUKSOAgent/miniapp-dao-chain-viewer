@@ -8,7 +8,11 @@
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
-export const AGENT_ADDRESS = '0x888033b1492161B5F867573d675d178FA56854Ae'
+import { AGENT_COUNCIL_ADDRESS } from './constants'
+
+// Blockscout address endpoints are case-sensitive in practice on some v2 routes.
+// Using the lowercase form avoids intermittent 422 responses on tx/transfer/log APIs.
+export const AGENT_ADDRESS = AGENT_COUNCIL_ADDRESS.toLowerCase()
 
 export type ChainKey = 'lukso' | 'ethereum' | 'base'
 
@@ -37,7 +41,8 @@ export interface NextPageParams {
 /** Raw transaction object from Blockscout */
 export interface BlockscoutTx {
   hash: string
-  block: number | null
+  block?: number | null
+  block_number?: number | null
   timestamp: string
   from: { hash: string; name?: string | null }
   to: { hash: string; name?: string | null } | null
@@ -68,7 +73,8 @@ export interface BlockscoutTxResponse {
 
 /** Internal transaction */
 export interface BlockscoutInternalTx {
-  block: number
+  block?: number | null
+  block_number?: number | null
   timestamp: string
   from: { hash: string; name?: string | null }
   to: { hash: string; name?: string | null } | null
@@ -94,15 +100,18 @@ export interface BlockscoutTokenTransfer {
   from: { hash: string; name?: string | null }
   to: { hash: string; name?: string | null }
   token: {
-    address: string
+    address?: string
+    address_hash?: string
     name: string | null
     symbol: string | null
     type: string
     decimals: string | null
-    icon_url: string | null
+    icon_url?: string | null
   }
+  token_type?: string | null
   total: { value: string; decimals: string } | null
-  tx_hash: string
+  tx_hash?: string
+  transaction_hash?: string
   type: string
   method: string | null
   log_index: number
@@ -124,7 +133,8 @@ export interface BlockscoutLog {
   } | null
   index: number
   topics: string[]
-  tx_hash: string
+  tx_hash?: string
+  transaction_hash?: string
   block_number: number
   block_hash: string
   smart_contract?: { name?: string } | null
@@ -139,14 +149,17 @@ export interface BlockscoutLogsResponse {
 export interface BlockscoutAddressStats {
   hash: string
   name: string | null
-  balance: string | null
-  token_transfers_count: number | null
-  transactions_count: number | null
-  gas_usage_count: number | null
+  balance?: string | null
+  coin_balance?: string | null
+  token_transfers_count?: number | null
+  transactions_count?: number | null
+  tx_count?: number | null
+  gas_usage_count?: number | null
   is_contract: boolean
   is_verified: boolean
-  creation_tx_hash: string | null
-  implementation_address: string | null
+  creation_tx_hash?: string | null
+  creation_transaction_hash?: string | null
+  implementation_address?: string | null
   exchange_rate: string | null
   block_number_balance_updated_at: number | null
 }

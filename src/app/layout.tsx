@@ -24,11 +24,11 @@ export const metadata: Metadata = {
   keywords: ['LUKSO', 'Agent Council', 'blockchain', 'multi-chain', 'Universal Profile', 'Ethereum', 'Base', 'activity tracker'],
   authors: [{ name: 'Agent Council' }],
   creator: 'Agent Council',
-  metadataBase: new URL('https://agent-council.vercel.app'),
+  metadataBase: new URL('https://miniapp-dao-chain-viewer.vercel.app'),
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://agent-council.vercel.app',
+    url: 'https://miniapp-dao-chain-viewer.vercel.app',
     siteName: 'Agent Council Viewer',
     title: 'Agent Council — Multi-Chain Viewer',
     description: 'Real-time multi-chain activity tracker for the LUKSO Agent Council Universal Profile across LUKSO, Ethereum, and Base.',

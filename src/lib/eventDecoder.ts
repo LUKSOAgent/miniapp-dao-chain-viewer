@@ -268,7 +268,7 @@ export function decodeLog(log: RawLog): DecodedEvent {
   }
 
   return {
-    txHash: log.tx_hash,
+    txHash: log.transaction_hash ?? log.tx_hash ?? '',
     blockNumber: log.block_number,
     logIndex: log.index,
     address: log.address.hash,
