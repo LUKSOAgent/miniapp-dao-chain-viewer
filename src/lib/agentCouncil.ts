@@ -96,7 +96,7 @@ function decodeVerifiableUri(hex: string): string | null {
 // Fetch profile image from LUKSO RPC via ERC725Y getData
 async function fetchProfileViaRpc(address: string): Promise<{ avatar?: string; name?: string; description?: string; tags?: string[] } | null> {
   try {
-    // getData(bytes32) selector = 0x4e3e6e9c
+    // getData(bytes32) selector = 0x54f6127f
     // The key is passed as a 32-byte static arg (no offset/length encoding)
     const response = await fetch(LUKSO_RPC, {
       method: 'POST',
@@ -107,7 +107,7 @@ async function fetchProfileViaRpc(address: string): Promise<{ avatar?: string; n
         params: [
           {
             to: address,
-            data: '0x4e3e6e9c' + LSP3_PROFILE_KEY.slice(2),
+            data: '0x54f6127f' + LSP3_PROFILE_KEY.slice(2),
           },
           'latest',
         ],
