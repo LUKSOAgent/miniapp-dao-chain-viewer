@@ -44,7 +44,7 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: blob: https://*.lukso.network https://eth.blockscout.com https://base.blockscout.com https://explorer.execution.mainnet.lukso.network https://api.universalprofile.cloud https://ipfs.io https://*.ipfs.io",
-              "connect-src 'self' https://*.lukso.network https://eth.blockscout.com https://base.blockscout.com https://explorer.execution.mainnet.lukso.network https://api.universalprofile.cloud https://envio.lukso-mainnet.universal.tech",
+              "connect-src 'self' https://*.lukso.network https://rpc.mainnet.lukso.network https://eth.blockscout.com https://base.blockscout.com https://explorer.execution.mainnet.lukso.network https://api.universalprofile.cloud https://envio.lukso-mainnet.universal.tech",
               "frame-ancestors 'self'",
             ].join('; '),
           },

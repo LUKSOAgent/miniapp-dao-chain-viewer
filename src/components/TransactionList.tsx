@@ -338,7 +338,11 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
                 <div>
                   <span className="font-medium text-muted-foreground">From</span>
                   <div className="mt-0.5">
-                    <AddressChip address={tx.from} explorerUrl={chain.explorerUrl} />
+                    <AddressWithProfile
+                      address={tx.from}
+                      profile={addressProfiles?.get(tx.from.toLowerCase())}
+                      explorerBase={chain.explorerUrl}
+                    />
                   </div>
                 </div>
 
@@ -347,7 +351,11 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
                   <span className="font-medium text-muted-foreground">To</span>
                   <div className="mt-0.5">
                     {tx.to ? (
-                      <AddressChip address={tx.to} explorerUrl={chain.explorerUrl} />
+                      <AddressWithProfile
+                        address={tx.to}
+                        profile={addressProfiles?.get(tx.to.toLowerCase())}
+                        explorerBase={chain.explorerUrl}
+                      />
                     ) : (
                       <span className="italic text-muted-foreground">Contract Creation</span>
                     )}
