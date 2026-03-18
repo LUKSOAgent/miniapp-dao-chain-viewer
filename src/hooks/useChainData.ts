@@ -1,0 +1,219 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ChainKey } from '../lib/constants'
+import { CHAINS } from '../lib/constants'
+import type {
+  AllChainsData,
+  BlockscoutTx,
+  BlockscoutTokenTransfer,
+} from '../lib/blockscout'
+import { fetchAllChains } from '../lib/blockscout'
+import type { Transaction, ChainStats, EventType, DailyActivity } from '../types'
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function classifyEvent(tx: BlockscoutTx): EventType {
+  const method = tx.method?.toLowerCase() ?? ''
+  const rawInput = tx.raw_input ?? ''
+
+  // ERC725X.execute = 0x44c028fe  or  executeBatch = 0x31858452
+  if (rawInput.startsWith('0x44c028fe') || rawInput.startsWith('0x31858452') || method.includes('execute')) {
+    return 'erc725x-executed'
+  }
+  // ERC725Y.setData = 0x14a6e293 / setDataBatch = 0x97902421
+  if (rawInput.startsWith('0x14a6e293') || rawInput.startsWith('0x97902421') || method.includes('setdata')) {
+    return 'erc725y-data-changed'
+  }
+  return 'unknown'
+}
+
+function classifyTransfer(t: BlockscoutTokenTransfer): EventType {
+  const tokenType = t.token?.type?.toLowerCase() ?? ''
+  if (tokenType.includes('erc-721') || tokenType.includes('lsp8')) return 'lsp8-transfer'
+  return 'lsp7-transfer'
+}
+
+function normalizeTx(tx: BlockscoutTx): Transaction {
+  return {
+    hash: tx.hash,
+    blockNumber: tx.block,
+    timestamp: tx.timestamp,
+    from: tx.from.hash,
+    to: tx.to?.hash ?? null,
+    value: tx.value,
+    method: tx.method,
+    status: tx.status,
+    gasUsed: tx.gas_used,
+    eventType: classifyEvent(tx),
+    decodedData: tx.decoded_input
+      ? {
+          methodCall: tx.decoded_input.method_call,
+          methodId: tx.decoded_input.method_id,
+          parameters: tx.decoded_input.parameters,
+        }
+      : null,
+  }
+}
+
+function normalizeTransfer(t: BlockscoutTokenTransfer): Transaction {
+  return {
+    hash: t.tx_hash,
+    blockNumber: t.block_number,
+    timestamp: t.timestamp,
+    from: t.from.hash,
+    to: t.to?.hash ?? null,
+    value: t.total?.value ?? '0',
+    method: t.method,
+    status: 'ok',
+    gasUsed: null,
+    eventType: classifyTransfer(t),
+    tokenTransfer: {
+      tokenName: t.token.name,
+      tokenSymbol: t.token.symbol,
+      tokenType: t.token.type,
+      amount: t.total?.value ?? null,
+      decimals: t.total?.decimals ?? t.token.decimals,
+    },
+  }
+}
+
+function is24hOld(timestamp: string): boolean {
+  const now = Date.now()
+  const txTime = new Date(timestamp).getTime()
+  return now - txTime <= 24 * 60 * 60 * 1000
+}
+
+function buildDailyActivity(data: AllChainsData): DailyActivity[] {
+  const days: DailyActivity[] = []
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date()
+    d.setDate(d.getDate() - i)
+    const dateStr = d.toISOString().split('T')[0]
+    days.push({ date: dateStr, lukso: 0, ethereum: 0, base: 0 })
+  }
+
+  for (const chainKey of Object.keys(data) as ChainKey[]) {
+    const txs = data[chainKey].transactions
+    for (const tx of txs) {
+      const txDate = tx.timestamp.split('T')[0]
+      const day = days.find((d) => d.date === txDate)
+      if (day) {
+        day[chainKey]++
+      }
+    }
+  }
+
+  return days
+}
+
+// ── Hook ──────────────────────────────────────────────────────────────────────
+
+export interface UseChainDataReturn {
+  transactions: Record<ChainKey, Transaction[]>
+  stats: Record<ChainKey, ChainStats>
+  dailyActivity: DailyActivity[]
+  lastUpdated: Date | null
+  isLoading: boolean
+  error: string | null
+  refresh: () => Promise<void>
+  dataVersion: number
+}
+
+export function useChainData(): UseChainDataReturn {
+  const [transactions, setTransactions] = useState<Record<ChainKey, Transaction[]>>({
+    lukso: [],
+    ethereum: [],
+    base: [],
+  })
+  const [stats, setStats] = useState<Record<ChainKey, ChainStats>>({
+    lukso: { chainKey: 'lukso', totalTransactions: 0, last24hTransactions: 0, lastActivityTimestamp: null, isLoading: true, error: null },
+    ethereum: { chainKey: 'ethereum', totalTransactions: 0, last24hTransactions: 0, lastActivityTimestamp: null, isLoading: true, error: null },
+    base: { chainKey: 'base', totalTransactions: 0, last24hTransactions: 0, lastActivityTimestamp: null, isLoading: true, error: null },
+  })
+  const [dailyActivity, setDailyActivity] = useState<DailyActivity[]>([])
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [dataVersion, setDataVersion] = useState(0)
+  const fetching = useRef(false)
+
+  const refresh = useCallback(async () => {
+    if (fetching.current) return
+    fetching.current = true
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const data = await fetchAllChains()
+
+      const newTx: Record<ChainKey, Transaction[]> = { lukso: [], ethereum: [], base: [] }
+      const newStats: Record<ChainKey, ChainStats> = {} as any
+
+      for (const chainKey of Object.keys(data) as ChainKey[]) {
+        const chainData = data[chainKey]
+
+        // Merge normal txs + token transfers, deduplicate by hash, sort by timestamp desc
+        const txMap = new Map<string, Transaction>()
+        for (const tx of chainData.transactions) {
+          txMap.set(tx.hash, normalizeTx(tx))
+        }
+        for (const t of chainData.tokenTransfers) {
+          if (!txMap.has(t.tx_hash)) {
+            txMap.set(t.tx_hash, normalizeTransfer(t))
+          } else {
+            // Enrich existing tx with token info
+            const existing = txMap.get(t.tx_hash)!
+            if (existing.eventType === 'unknown') {
+              existing.eventType = classifyTransfer(t)
+              existing.tokenTransfer = {
+                tokenName: t.token.name,
+                tokenSymbol: t.token.symbol,
+                tokenType: t.token.type,
+                amount: t.total?.value ?? null,
+                decimals: t.total?.decimals ?? t.token.decimals,
+              }
+            }
+          }
+        }
+
+        const sorted = Array.from(txMap.values()).sort(
+          (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+        )
+        newTx[chainKey] = sorted
+
+        const total = chainData.address?.transactions_count ?? sorted.length
+        const last24h = sorted.filter((t) => is24hOld(t.timestamp)).length
+        const lastTs = sorted[0]?.timestamp ?? null
+
+        newStats[chainKey] = {
+          chainKey,
+          totalTransactions: total,
+          last24hTransactions: last24h,
+          lastActivityTimestamp: lastTs,
+          isLoading: false,
+          error: chainData.error,
+        }
+      }
+
+      setTransactions(newTx)
+      setStats(newStats)
+      setDailyActivity(buildDailyActivity(data))
+      setLastUpdated(new Date())
+      setDataVersion((v) => v + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setIsLoading(false)
+      fetching.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    refresh()
+    const interval = setInterval(refresh, 60_000) // auto-refresh every minute
+    return () => clearInterval(interval)
+  }, [refresh])
+
+  return { transactions, stats, dailyActivity, lastUpdated, isLoading, error, refresh, dataVersion }
+}
