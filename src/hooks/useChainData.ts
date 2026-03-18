@@ -187,6 +187,7 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
   const [error, setError] = useState<string | null>(null)
   const [dataVersion, setDataVersion] = useState(0)
   const fetching = useRef(false)
+  const fetchGeneration = useRef(0)
 
   const trackedAddressRef = useRef(trackedAddress)
   useEffect(() => { trackedAddressRef.current = trackedAddress }, [trackedAddress])
@@ -194,11 +195,17 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
   const refresh = useCallback(async () => {
     if (fetching.current) return
     fetching.current = true
+    // Capture generation before the first await so we can detect if a newer
+    // request has superseded this one by the time the response arrives.
+    const currentGen = ++fetchGeneration.current
     setIsLoading(true)
     setError(null)
 
     try {
       const data = await fetchAllChains(trackedAddressRef.current)
+
+      // Discard result if a newer fetch has already started (stale address)
+      if (currentGen !== fetchGeneration.current) return
 
       const newTx: Record<ChainKey, Transaction[]> = { lukso: [], ethereum: [], base: [] }
       const newStats: Record<ChainKey, ChainStats> = {} as any
@@ -276,20 +283,28 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
       setLastUpdated(new Date())
       setDataVersion((v) => v + 1)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      if (currentGen === fetchGeneration.current) {
+        setError(err instanceof Error ? err.message : String(err))
+      }
     } finally {
-      setIsLoading(false)
-      fetching.current = false
+      // Only update shared flags if this is still the current generation
+      if (currentGen === fetchGeneration.current) {
+        setIsLoading(false)
+        fetching.current = false
+      }
     }
   }, [])
 
   useEffect(() => {
-    // When address changes, reset fetching guard so we can re-fetch immediately
+    // Bump generation to invalidate any in-flight fetch for the previous address,
+    // then reset the guard so the new fetch can proceed immediately.
+    fetchGeneration.current++
     fetching.current = false
     refresh()
     const interval = setInterval(refresh, 60_000) // auto-refresh every minute
     return () => clearInterval(interval)
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // refresh is stable (useCallback with []); trackedAddress is read via ref inside it
   }, [trackedAddress])
 
   return { transactions, stats, dailyActivity, lastUpdated, isLoading, error, refresh, dataVersion }
