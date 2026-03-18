@@ -25,12 +25,19 @@ import { DecodePanel } from './DecodePanel'
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function truncateHash(hash: string): string {
+  if (!hash) return 'Unknown tx'
   return `${hash.slice(0, 8)}…${hash.slice(-6)}`
 }
 
 function formatValue(value: string): string {
   if (!value || value === '0') return '0'
-  const num = BigInt(value)
+
+  let num: bigint
+  try {
+    num = BigInt(value)
+  } catch {
+    return value
+  }
   const whole = num / 10n ** 18n
   const frac = num % 10n ** 18n
   const fracStr = frac.toString().padStart(18, '0').slice(0, 4)
@@ -208,8 +215,12 @@ function TransactionRow({ tx, chainKey, index, onSelect }: TxRowProps) {
   const chain = CHAINS[chainKey]
   const txUrl = `${chain.explorerUrl}/tx/${tx.hash}`
 
-  const relativeTime = formatDistanceToNow(new Date(tx.timestamp), { addSuffix: true })
-  const fullDate = format(new Date(tx.timestamp), 'yyyy-MM-dd HH:mm:ss')
+  const txDate = new Date(tx.timestamp)
+  const hasValidDate = !Number.isNaN(txDate.getTime())
+  const relativeTime = hasValidDate
+    ? formatDistanceToNow(txDate, { addSuffix: true })
+    : 'Unknown time'
+  const fullDate = hasValidDate ? format(txDate, 'yyyy-MM-dd HH:mm:ss') : 'Unknown time'
   const displayValue = formatValue(tx.value)
 
   return (

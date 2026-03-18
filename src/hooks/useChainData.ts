@@ -29,15 +29,19 @@ function classifyEvent(tx: BlockscoutTx): EventType {
 }
 
 function classifyTransfer(t: BlockscoutTokenTransfer): EventType {
-  const tokenType = t.token?.type?.toLowerCase() ?? ''
+  const tokenType = (t.token_type ?? t.token?.type ?? '').toLowerCase()
   if (tokenType.includes('erc-721') || tokenType.includes('lsp8')) return 'lsp8-transfer'
   return 'lsp7-transfer'
+}
+
+function getTransferHash(t: BlockscoutTokenTransfer): string | null {
+  return t.transaction_hash ?? t.tx_hash ?? null
 }
 
 function normalizeTx(tx: BlockscoutTx): Transaction {
   return {
     hash: tx.hash,
-    blockNumber: tx.block,
+    blockNumber: tx.block ?? tx.block_number ?? null,
     timestamp: tx.timestamp,
     from: tx.from.hash,
     to: tx.to?.hash ?? null,
@@ -56,9 +60,12 @@ function normalizeTx(tx: BlockscoutTx): Transaction {
   }
 }
 
-function normalizeTransfer(t: BlockscoutTokenTransfer): Transaction {
+function normalizeTransfer(t: BlockscoutTokenTransfer): Transaction | null {
+  const hash = getTransferHash(t)
+  if (!hash) return null
+
   return {
-    hash: t.tx_hash,
+    hash,
     blockNumber: t.block_number,
     timestamp: t.timestamp,
     from: t.from.hash,
@@ -71,7 +78,7 @@ function normalizeTransfer(t: BlockscoutTokenTransfer): Transaction {
     tokenTransfer: {
       tokenName: t.token.name,
       tokenSymbol: t.token.symbol,
-      tokenType: t.token.type,
+      tokenType: t.token_type ?? t.token.type,
       amount: t.total?.value ?? null,
       decimals: t.total?.decimals ?? t.token.decimals,
     },
@@ -159,17 +166,23 @@ export function useChainData(): UseChainDataReturn {
           txMap.set(tx.hash, normalizeTx(tx))
         }
         for (const t of chainData.tokenTransfers) {
-          if (!txMap.has(t.tx_hash)) {
-            txMap.set(t.tx_hash, normalizeTransfer(t))
+          const transferHash = getTransferHash(t)
+          if (!transferHash) continue
+
+          if (!txMap.has(transferHash)) {
+            const normalizedTransfer = normalizeTransfer(t)
+            if (normalizedTransfer) {
+              txMap.set(transferHash, normalizedTransfer)
+            }
           } else {
             // Enrich existing tx with token info
-            const existing = txMap.get(t.tx_hash)!
+            const existing = txMap.get(transferHash)!
             if (existing.eventType === 'unknown') {
               existing.eventType = classifyTransfer(t)
               existing.tokenTransfer = {
                 tokenName: t.token.name,
                 tokenSymbol: t.token.symbol,
-                tokenType: t.token.type,
+                tokenType: t.token_type ?? t.token.type,
                 amount: t.total?.value ?? null,
                 decimals: t.total?.decimals ?? t.token.decimals,
               }
@@ -182,7 +195,7 @@ export function useChainData(): UseChainDataReturn {
         )
         newTx[chainKey] = sorted
 
-        const total = chainData.address?.transactions_count ?? sorted.length
+        const total = chainData.address?.transactions_count ?? chainData.address?.tx_count ?? sorted.length
         const last24h = sorted.filter((t) => is24hOld(t.timestamp)).length
         const lastTs = sorted[0]?.timestamp ?? null
 
