@@ -7,6 +7,7 @@ import type {
   AllChainsData,
   BlockscoutTx,
   BlockscoutTokenTransfer,
+  BlockscoutInternalTx,
 } from '../lib/blockscout'
 import { fetchAllChains } from '../lib/blockscout'
 import type { Transaction, ChainStats, EventType, DailyActivity } from '../types'
@@ -85,6 +86,21 @@ function normalizeTransfer(t: BlockscoutTokenTransfer): Transaction | null {
   }
 }
 
+function normalizeInternalTx(itx: BlockscoutInternalTx): Transaction {
+  return {
+    hash: itx.transaction_hash,
+    blockNumber: itx.block ?? itx.block_number ?? null,
+    timestamp: itx.timestamp,
+    from: itx.from.hash,
+    to: itx.to?.hash ?? itx.created_contract?.hash ?? null,
+    value: itx.value ?? '0',
+    method: itx.type, // call, create, delegatecall, etc.
+    status: itx.success ? 'ok' : 'error',
+    gasUsed: null,
+    eventType: 'unknown', // will be reclassified if parent tx is in the map
+  }
+}
+
 function is24hOld(timestamp: string): boolean {
   const now = Date.now()
   const txTime = new Date(timestamp).getTime()
@@ -101,13 +117,32 @@ function buildDailyActivity(data: AllChainsData): DailyActivity[] {
   }
 
   for (const chainKey of Object.keys(data) as ChainKey[]) {
-    const txs = data[chainKey].transactions
-    for (const tx of txs) {
+    // Collect all unique tx hashes from all sources
+    const seen = new Set<string>()
+
+    for (const tx of data[chainKey].transactions) {
+      if (seen.has(tx.hash)) continue
+      seen.add(tx.hash)
       const txDate = tx.timestamp.split('T')[0]
       const day = days.find((d) => d.date === txDate)
-      if (day) {
-        day[chainKey]++
-      }
+      if (day) day[chainKey]++
+    }
+
+    for (const itx of data[chainKey].internalTxs) {
+      if (!itx.transaction_hash || seen.has(itx.transaction_hash)) continue
+      seen.add(itx.transaction_hash)
+      const txDate = itx.timestamp.split('T')[0]
+      const day = days.find((d) => d.date === txDate)
+      if (day) day[chainKey]++
+    }
+
+    for (const t of data[chainKey].tokenTransfers) {
+      const hash = t.transaction_hash ?? t.tx_hash
+      if (!hash || seen.has(hash)) continue
+      seen.add(hash)
+      const txDate = t.timestamp.split('T')[0]
+      const day = days.find((d) => d.date === txDate)
+      if (day) day[chainKey]++
     }
   }
 
@@ -165,6 +200,15 @@ export function useChainData(): UseChainDataReturn {
         for (const tx of chainData.transactions) {
           txMap.set(tx.hash, normalizeTx(tx))
         }
+        // Merge internal transactions (ERC725X execute, delegatecall, etc.)
+        for (const itx of chainData.internalTxs) {
+          if (!itx.transaction_hash) continue
+          if (!txMap.has(itx.transaction_hash)) {
+            txMap.set(itx.transaction_hash, normalizeInternalTx(itx))
+          }
+          // Internal txs don't override existing — parent tx has better data
+        }
+
         for (const t of chainData.tokenTransfers) {
           const transferHash = getTransferHash(t)
           if (!transferHash) continue
