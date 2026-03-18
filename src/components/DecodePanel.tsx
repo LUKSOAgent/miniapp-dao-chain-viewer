@@ -208,7 +208,11 @@ export function DecodePanel({ transaction, chainKey, onClose }: DecodePanelProps
                   <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-2.5 dark:border-dark-border/50 dark:bg-dark-card/30">
                     <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Block</span>
                     <p className="mt-0.5 font-mono text-xs text-foreground">
-                      {transaction.blockNumber?.toLocaleString() ?? '—'}
+                      {transaction.blockNumber != null && !isNaN(Number(transaction.blockNumber)) && Number(transaction.blockNumber) !== 0
+                        ? Number(transaction.blockNumber).toLocaleString()
+                        : transaction.blockNumber != null
+                          ? String(transaction.blockNumber)
+                          : '—'}
                     </p>
                   </div>
                   <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-2.5 dark:border-dark-border/50 dark:bg-dark-card/30">
