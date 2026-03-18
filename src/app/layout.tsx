@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 
@@ -64,6 +65,7 @@ export default function RootLayout({
             <div className="absolute -bottom-20 left-1/3 h-60 w-60 rounded-full bg-ethereum/5 blur-[100px] dark:bg-ethereum/8" />
           </div>
 
+          <ErrorBoundary>
           <div className="relative z-10">
             <header className="glass-header sticky top-0 z-50">
               <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
@@ -102,6 +104,7 @@ export default function RootLayout({
               {children}
             </main>
           </div>
+          </ErrorBoundary>
         </ThemeProvider>
         <Analytics />
         <SpeedInsights />

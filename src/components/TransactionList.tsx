@@ -339,7 +339,9 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
                 <div>
                   <span className="font-medium text-muted-foreground">Block</span>
                   <p className="mt-0.5 font-mono text-foreground">
-                    {tx.blockNumber?.toLocaleString() ?? '—'}
+                    {tx.blockNumber != null
+                      ? Number(tx.blockNumber).toLocaleString()
+                      : '—'}
                   </p>
                 </div>
 
