@@ -65,7 +65,7 @@ export function AgentCard({
   const explorerUrl = getExplorerUrl(member)
   const displayName = profile?.name || member.name
   const displayDesc = profile?.description || member.description
-  const profileImageUrl = profile?.profileImage?.[0]?.url
+  const profileImageUrl = profile?.avatar
 
   return (
     <div
