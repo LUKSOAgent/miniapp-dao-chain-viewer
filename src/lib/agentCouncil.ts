@@ -66,11 +66,14 @@ export const AGENT_COUNCIL_MEMBERS: AgentMember[] = [
 // Envio indexer endpoint
 const ENVIO_ENDPOINT = 'https://envio.lukso-mainnet.universal.tech/v1/graphql';
 
+// Primary IPFS gateway (cloudflare-ipfs.com is dead as of 2026)
+const IPFS_GATEWAY = 'https://ipfs.io/ipfs/';
+
 // Resolve IPFS URL to HTTP
 export function resolveIpfsUrl(url: string): string {
   if (!url) return '';
   if (url.startsWith('ipfs://')) {
-    return url.replace('ipfs://', 'https://cloudflare-ipfs.com/ipfs/');
+    return url.replace('ipfs://', IPFS_GATEWAY);
   }
   return url;
 }
