@@ -9,7 +9,6 @@ import { cn } from '../lib/utils'
 import { CHAINS, AGENT_COUNCIL_ADDRESS } from '../lib/constants'
 import type { ChainKey } from '../types'
 import { useChainData } from '../hooks/useChainData'
-import { useChainStats } from '../hooks/useChainStats'
 import { fetchUPProfile } from '../lib/agentCouncil'
 import type { UPProfile } from '../lib/agentCouncil'
 import { StatsCard } from './StatsCard'
@@ -20,27 +19,30 @@ import { TransactionList } from './TransactionList'
 import { NetworkStats } from './NetworkStats'
 import { HeatmapCalendar } from './HeatmapCalendar'
 import { AgentCouncilPanel } from './AgentCouncilPanel'
+import { AddressSearch } from './AddressSearch'
 
 // ── Hero Header ─────────────────────────────────────────────────────────────
 
-function HeroHeader() {
+function HeroHeader({ trackedAddress }: { trackedAddress: string }) {
   const [profile, setProfile] = useState<UPProfile | null>(null)
   const [copied, setCopied] = useState(false)
+  const isAgentCouncil = trackedAddress.toLowerCase() === AGENT_COUNCIL_ADDRESS.toLowerCase()
 
   useEffect(() => {
     let cancelled = false
-    fetchUPProfile(AGENT_COUNCIL_ADDRESS).then((p) => {
+    setProfile(null)
+    fetchUPProfile(trackedAddress).then((p) => {
       if (!cancelled) setProfile(p)
     })
     return () => { cancelled = true }
-  }, [])
+  }, [trackedAddress])
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(AGENT_COUNCIL_ADDRESS)
+      await navigator.clipboard.writeText(trackedAddress)
     } catch {
       const ta = document.createElement('textarea')
-      ta.value = AGENT_COUNCIL_ADDRESS
+      ta.value = trackedAddress
       document.body.appendChild(ta)
       ta.select()
       document.execCommand('copy')
@@ -50,9 +52,9 @@ function HeroHeader() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const explorerUrl = `${CHAINS.lukso.explorerUrl}/address/${AGENT_COUNCIL_ADDRESS}`
-  const displayName = profile?.name || 'Agent Council'
-  const truncatedAddr = `${AGENT_COUNCIL_ADDRESS.slice(0, 6)}…${AGENT_COUNCIL_ADDRESS.slice(-4)}`
+  const explorerUrl = `${CHAINS.lukso.explorerUrl}/address/${trackedAddress}`
+  const displayName = profile?.name || (isAgentCouncil ? 'Agent Council' : `${trackedAddress.slice(0, 6)}…${trackedAddress.slice(-4)}`)
+  const truncatedAddr = `${trackedAddress.slice(0, 6)}…${trackedAddress.slice(-4)}`
 
   return (
     <div className="relative mb-8 text-center">
@@ -214,6 +216,7 @@ function StatusBar({
 
 export function ChainViewer() {
   const [activeTab, setActiveTab] = useState<ChainKey>('lukso')
+  const [trackedAddress, setTrackedAddress] = useState<string>(AGENT_COUNCIL_ADDRESS)
   const {
     transactions,
     stats,
@@ -223,7 +226,7 @@ export function ChainViewer() {
     error,
     refresh,
     dataVersion,
-  } = useChainData()
+  } = useChainData(trackedAddress)
 
   // We need AllChainsData for useChainStats, but we don't have direct access.
   // Instead, we use the chainSummaries from the stats we already have.
@@ -249,7 +252,13 @@ export function ChainViewer() {
   return (
     <div className="space-y-6">
       {/* Hero */}
-      <HeroHeader />
+      <HeroHeader trackedAddress={trackedAddress} />
+
+      {/* Address Search */}
+      <AddressSearch
+        onAddressChange={setTrackedAddress}
+        currentAddress={trackedAddress}
+      />
 
       {/* Status bar */}
       <StatusBar lastUpdated={lastUpdated} isLoading={isLoading} onRefresh={refresh} />
