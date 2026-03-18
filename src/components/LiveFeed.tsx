@@ -35,6 +35,12 @@ const EVENT_COLORS: Record<EventType, { bg: string; text: string; border: string
     border: 'border-purple-500/20',
     label: 'LSP8',
   },
+  'contract-creation': {
+    bg: 'bg-pink-500/10',
+    text: 'text-pink-500 dark:text-pink-400',
+    border: 'border-pink-500/20',
+    label: 'Deploy',
+  },
   unknown: {
     bg: 'bg-gray-500/10',
     text: 'text-gray-500 dark:text-gray-400',

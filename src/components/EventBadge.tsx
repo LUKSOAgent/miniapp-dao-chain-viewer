@@ -1,6 +1,6 @@
 'use client'
 
-import { Zap, Database, ArrowRight, Gem, Circle } from 'lucide-react'
+import { Zap, Database, ArrowRight, Gem, Circle, FileCode } from 'lucide-react'
 import type { EventType } from '../types'
 import { cn } from '../lib/utils'
 
@@ -51,6 +51,15 @@ const EVENT_CONFIG: Record<
     gradientBorder: 'border-purple-500/30',
     textColor: 'text-purple-400',
     glowColor: 'shadow-purple-500/10',
+  },
+  'contract-creation': {
+    label: 'Contract Deploy',
+    icon: FileCode,
+    color: 'text-pink-300',
+    gradient: 'bg-gradient-to-r from-pink-500/20 via-rose-500/15 to-red-500/10',
+    gradientBorder: 'border-pink-500/30',
+    textColor: 'text-pink-400',
+    glowColor: 'shadow-pink-500/10',
   },
   unknown: {
     label: 'Transaction',
