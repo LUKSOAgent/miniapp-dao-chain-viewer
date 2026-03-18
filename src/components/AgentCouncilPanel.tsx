@@ -97,16 +97,11 @@ export function AgentCouncilPanel({ stats }: AgentCouncilPanelProps) {
     return Date.now() - lastActivity < 24 * 60 * 60 * 1000
   }
 
-  // Per-member active chains: any chain where that member's address appears in recent txs
+  // Per-member active chains: show primary chain only.
+  // Global stats don't carry per-address breakdowns, so we can't filter per member.
+  // When council members have multi-chain addresses, revisit with per-address data.
   const getMemberActiveChains = (member: (typeof AGENT_COUNCIL_MEMBERS)[0]): ChainKey[] => {
-    if (!stats) return [member.chain]
-    const active: ChainKey[] = []
-    for (const key of ['lukso', 'ethereum', 'base'] as ChainKey[]) {
-      if (stats[key]?.last24hTransactions > 0) active.push(key)
-    }
-    // Always include their primary chain
-    if (!active.includes(member.chain)) active.unshift(member.chain)
-    return active
+    return [member.chain]
   }
 
   return (
