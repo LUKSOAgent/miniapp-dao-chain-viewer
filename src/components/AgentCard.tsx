@@ -1,0 +1,237 @@
+'use client'
+
+import { useState, useCallback } from 'react'
+import { Copy, Check, ExternalLink, Twitter } from 'lucide-react'
+import { CHAINS } from '../lib/constants'
+import type { AgentMember, UPProfile } from '../lib/agentCouncil'
+import { LiveIndicator } from './LiveIndicator'
+
+interface AgentCardProps {
+  member: AgentMember
+  profile?: UPProfile
+  loading?: boolean
+}
+
+function truncateAddress(address: string): string {
+  if (!address) return ''
+  if (address.length <= 13) return address
+  return `${address.slice(0, 6)}…${address.slice(-4)}`
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
+}
+
+function getExplorerUrl(member: AgentMember): string | null {
+  if (!member.address) return null
+  const chain = CHAINS[member.chain]
+  return chain ? `${chain.explorerUrl}/address/${member.address}` : null
+}
+
+export function AgentCard({ member, profile, loading = false }: AgentCardProps) {
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = useCallback(async () => {
+    if (!member.address) return
+    try {
+      await navigator.clipboard.writeText(member.address)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = member.address
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }, [member.address])
+
+  const chain = CHAINS[member.chain]
+  const explorerUrl = getExplorerUrl(member)
+  const displayName = profile?.name || member.name
+  const displayDesc = profile?.description || member.description
+  const profileImageUrl = profile?.profileImage?.[0]?.url
+
+  return (
+    <div
+      className="group relative rounded-2xl transition-all duration-300"
+      style={{
+        // Animated gradient border via pseudo via box-shadow glow on hover
+        boxShadow: `0 0 0 1px ${member.color}33`,
+      }}
+    >
+      {/* Gradient border overlay */}
+      <div
+        className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        style={{
+          background: `linear-gradient(135deg, ${member.color}44, transparent 60%)`,
+          boxShadow: `0 0 24px ${member.color}55, 0 0 0 1px ${member.color}88`,
+        }}
+      />
+
+      {/* Card body */}
+      <div
+        className="relative rounded-2xl p-4 backdrop-blur-sm
+          bg-white/90 dark:bg-white/[0.04]
+          border border-gray-200 dark:border-white/10
+          transition-colors duration-300
+          group-hover:border-transparent"
+      >
+        {/* Header row: avatar + online indicator */}
+        <div className="flex items-start justify-between mb-3">
+          {/* Avatar */}
+          <div className="relative">
+            {loading ? (
+              <div className="h-12 w-12 rounded-full animate-pulse bg-gray-200 dark:bg-white/10" />
+            ) : profileImageUrl ? (
+              <img
+                src={profileImageUrl}
+                alt={displayName}
+                className="h-12 w-12 rounded-full object-cover ring-2"
+                style={{ ringColor: member.color }}
+              />
+            ) : (
+              /* Gradient avatar with initials */
+              <div
+                className="h-12 w-12 rounded-full flex items-center justify-center text-white font-bold text-sm select-none"
+                style={{
+                  background: `linear-gradient(135deg, ${member.color}, ${member.color}88)`,
+                }}
+              >
+                {getInitials(member.name)}
+              </div>
+            )}
+            {/* Ring glow */}
+            <div
+              className="absolute inset-0 rounded-full opacity-0 group-hover:opacity-60 transition-opacity duration-300"
+              style={{ boxShadow: `0 0 10px ${member.color}` }}
+            />
+          </div>
+
+          {/* Online + chain badge */}
+          <div className="flex flex-col items-end gap-1.5">
+            <LiveIndicator />
+            {/* Chain badge */}
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+              style={{
+                backgroundColor: `${chain.color}22`,
+                color: chain.color,
+                border: `1px solid ${chain.color}44`,
+              }}
+            >
+              {chain.name}
+            </span>
+          </div>
+        </div>
+
+        {/* Name */}
+        <div className="mb-1">
+          {loading ? (
+            <div className="h-5 w-24 rounded animate-pulse bg-gray-200 dark:bg-white/10" />
+          ) : (
+            <h3 className="text-base font-bold text-gray-900 dark:text-white leading-tight">
+              {displayName}
+            </h3>
+          )}
+        </div>
+
+        {/* Description */}
+        <div className="mb-3 min-h-[2.5rem]">
+          {loading ? (
+            <div className="space-y-1.5">
+              <div className="h-3 w-full rounded animate-pulse bg-gray-200 dark:bg-white/10" />
+              <div className="h-3 w-2/3 rounded animate-pulse bg-gray-200 dark:bg-white/10" />
+            </div>
+          ) : (
+            <p className="text-xs text-gray-500 dark:text-white/50 leading-relaxed line-clamp-2">
+              {displayDesc}
+            </p>
+          )}
+        </div>
+
+        {/* Tags */}
+        {!loading && profile?.tags && profile.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1 mb-3">
+            {profile.tags.slice(0, 3).map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full px-2 py-0.5 text-[10px] bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-white/40"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Address chip */}
+        {member.address && (
+          <div className="flex items-center gap-1.5 mb-3">
+            <span
+              className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: member.color }}
+            />
+            <span className="font-mono text-[11px] text-gray-500 dark:text-white/40 flex-1 truncate">
+              {truncateAddress(member.address)}
+            </span>
+            <button
+              onClick={handleCopy}
+              className="shrink-0 rounded p-0.5 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-white/10"
+              title={copied ? 'Copied!' : 'Copy address'}
+            >
+              {copied ? (
+                <Check className="h-3 w-3 text-emerald-400" />
+              ) : (
+                <Copy className="h-3 w-3 text-gray-400 dark:text-white/30" />
+              )}
+            </button>
+            {explorerUrl && (
+              <a
+                href={explorerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 rounded p-0.5 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 dark:hover:bg-white/10"
+                title="View on explorer"
+              >
+                <ExternalLink className="h-3 w-3 text-gray-400 dark:text-white/30 hover:text-gray-700 dark:hover:text-white" />
+              </a>
+            )}
+          </div>
+        )}
+
+        {/* Footer links */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {member.upUrl && (
+            <a
+              href={member.upUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-medium transition-colors"
+              style={{ color: member.color }}
+            >
+              <ExternalLink className="h-3 w-3" />
+              Profile
+            </a>
+          )}
+          {member.twitter && (
+            <a
+              href={`https://x.com/${member.twitter.replace('@', '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-400 dark:text-white/30 hover:text-gray-700 dark:hover:text-white transition-colors"
+            >
+              <Twitter className="h-3 w-3" />
+              {member.twitter}
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
