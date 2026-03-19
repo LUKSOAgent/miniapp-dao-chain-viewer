@@ -41,6 +41,7 @@ export interface NextPageParams {
 /** Raw transaction object from Blockscout */
 export interface BlockscoutTx {
   hash: string
+  related_created_contract?: { hash: string } | null
   block?: number | null
   block_number?: number | null
   timestamp: string
@@ -289,6 +290,70 @@ export async function fetchChainStats(chain: ChainKey): Promise<BlockscoutChainS
   return blockscoutFetch<BlockscoutChainStats>(url)
 }
 
+/**
+ * Fetch a single transaction by hash.
+ */
+export async function fetchTransaction(
+  chain: ChainKey,
+  txHash: string,
+): Promise<BlockscoutTx> {
+  const url = buildUrl(chain, `/transactions/${txHash}`)
+  return blockscoutFetch<BlockscoutTx>(url)
+}
+
+function isCreateInternalTx(itx: BlockscoutInternalTx, address: string): boolean {
+  const normalizedAddress = address.toLowerCase()
+  const createdContract = itx.created_contract?.hash?.toLowerCase()
+  const toAddress = itx.to?.hash?.toLowerCase()
+
+  return (
+    itx.type?.toLowerCase().includes('create') ||
+    createdContract === normalizedAddress ||
+    toAddress === normalizedAddress
+  )
+}
+
+async function fetchRelatedContractCreationTransactions(
+  chain: ChainKey,
+  address: string,
+  addressStats: BlockscoutAddressStats | null,
+  transactions: BlockscoutTx[],
+  internalTxs: BlockscoutInternalTx[],
+  logs: BlockscoutLog[],
+): Promise<BlockscoutTx[]> {
+  if (!addressStats?.is_contract || logs.length === 0) return []
+
+  const normalizedAddress = address.toLowerCase()
+  const hasPrimaryCreationTx =
+    transactions.some((tx) => tx.to == null) ||
+    internalTxs.some((itx) => isCreateInternalTx(itx, normalizedAddress))
+
+  if (hasPrimaryCreationTx) return []
+
+  const uniqueLogTxHashes = Array.from(
+    new Set(logs.map((log) => log.transaction_hash ?? log.tx_hash).filter(Boolean) as string[])
+  )
+
+  if (uniqueLogTxHashes.length !== 1) return []
+
+  const [creationHash] = uniqueLogTxHashes
+  const existingHashes = new Set([
+    ...transactions.map((tx) => tx.hash.toLowerCase()),
+    ...internalTxs.map((itx) => itx.transaction_hash.toLowerCase()),
+  ])
+
+  if (!creationHash || existingHashes.has(creationHash.toLowerCase())) return []
+
+  const creationTx = await fetchTransaction(chain, creationHash)
+
+  return [
+    {
+      ...creationTx,
+      related_created_contract: { hash: addressStats.hash ?? address },
+    },
+  ]
+}
+
 // ─── Aggregate: fetch everything for one chain ──────────────────────────────
 
 async function fetchChainData(chain: ChainKey, address: string = AGENT_ADDRESS): Promise<ChainData> {
@@ -302,13 +367,28 @@ async function fetchChainData(chain: ChainKey, address: string = AGENT_ADDRESS):
       fetchChainStats(chain),
     ])
 
+    const transactions = txRes.status === 'fulfilled' ? txRes.value.items : []
+    const internalTxs = internalRes.status === 'fulfilled' ? internalRes.value.items : []
+    const tokenTransfers = transferRes.status === 'fulfilled' ? transferRes.value.items : []
+    const logs = logRes.status === 'fulfilled' ? logRes.value.items : []
+    const addressStats = addressRes.status === 'fulfilled' ? addressRes.value : null
+
+    const relatedCreationTxs = await fetchRelatedContractCreationTransactions(
+      chain,
+      address,
+      addressStats,
+      transactions,
+      internalTxs,
+      logs,
+    ).catch(() => [])
+
     return {
       chain,
-      transactions: txRes.status === 'fulfilled' ? txRes.value.items : [],
-      internalTxs: internalRes.status === 'fulfilled' ? internalRes.value.items : [],
-      tokenTransfers: transferRes.status === 'fulfilled' ? transferRes.value.items : [],
-      logs: logRes.status === 'fulfilled' ? logRes.value.items : [],
-      address: addressRes.status === 'fulfilled' ? addressRes.value : null,
+      transactions: [...transactions, ...relatedCreationTxs],
+      internalTxs,
+      tokenTransfers,
+      logs,
+      address: addressStats,
       chainStats: statsRes.status === 'fulfilled' ? statsRes.value : null,
       error: null,
     }

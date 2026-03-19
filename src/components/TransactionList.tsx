@@ -212,7 +212,7 @@ function CopyHashButton({ hash }: { hash: string }) {
 }
 
 // ── Page size ────────────────────────────────────────────────────────────────
-const PAGE_SIZE = 20
+const PAGE_SIZE = 5
 
 // ── Transaction Row ─────────────────────────────────────────────────────────
 
@@ -499,11 +499,16 @@ function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen =
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const Icon = group.icon
 
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE)
+  }, [transactions])
+
   const visibleTxs = useMemo(
     () => transactions.slice(0, visibleCount),
     [transactions, visibleCount]
   )
   const hasMore = visibleCount < transactions.length
+  const canShowLess = transactions.length > PAGE_SIZE && visibleCount > PAGE_SIZE
 
   if (transactions.length === 0) return null
 
@@ -556,18 +561,29 @@ function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen =
                 ))}
               </AnimatePresence>
 
-              {hasMore && (
+              {(hasMore || canShowLess) && (
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="flex justify-center pt-2"
+                  className="flex justify-center gap-2 pt-2"
                 >
-                  <button
-                    onClick={() => setVisibleCount((v) => v + PAGE_SIZE)}
-                    className="rounded-lg border border-gray-200 bg-white px-4 py-1.5 text-xs font-medium text-foreground transition-all hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border"
-                  >
-                    Show more ({transactions.length - visibleCount} remaining)
-                  </button>
+                  {hasMore && (
+                    <button
+                      onClick={() => setVisibleCount((v) => Math.min(v + PAGE_SIZE, transactions.length))}
+                      className="rounded-lg border border-gray-200 bg-white px-4 py-1.5 text-xs font-medium text-foreground transition-all hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border"
+                    >
+                      Show more ({transactions.length - visibleCount} remaining)
+                    </button>
+                  )}
+
+                  {canShowLess && (
+                    <button
+                      onClick={() => setVisibleCount(PAGE_SIZE)}
+                      className="rounded-lg border border-gray-200 bg-white px-4 py-1.5 text-xs font-medium text-muted-foreground transition-all hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border"
+                    >
+                      Show less
+                    </button>
+                  )}
                 </motion.div>
               )}
             </div>
