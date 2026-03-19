@@ -66,9 +66,9 @@ const MS_7D = 7 * 24 * 60 * 60 * 1000
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-function countRecent(txs: { timestamp: string }[], sinceMs: number): number {
+function countRecent(txs: { timestamp: string | null }[], sinceMs: number): number {
   const cutoff = Date.now() - sinceMs
-  return txs.filter((tx) => new Date(tx.timestamp).getTime() >= cutoff).length
+  return txs.filter((tx) => tx.timestamp && new Date(tx.timestamp).getTime() >= cutoff).length
 }
 
 function bucketKey(date: Date): string {
@@ -154,6 +154,7 @@ export function useChainStats(data: AllChainsData | null): ChainStatsReturn {
     // Fill buckets from transaction timestamps
     for (const chain of chains) {
       for (const tx of data[chain].transactions) {
+        if (!tx.timestamp) continue
         const ts = new Date(tx.timestamp).getTime()
         if (ts < cutoff7d) continue
         const key = bucketKey(new Date(ts))

@@ -5,7 +5,7 @@ export type { ChainKey }
 export interface Transaction {
   hash: string
   blockNumber: number | null
-  timestamp: string
+  timestamp: string | null
   from: string
   to: string | null
   value: string

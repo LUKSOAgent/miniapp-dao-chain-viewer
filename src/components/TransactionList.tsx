@@ -259,12 +259,12 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
   const chain = CHAINS[effectiveChainKey]
   const txUrl = `${chain.explorerUrl}/tx/${tx.hash}`
 
-  const txDate = new Date(tx.timestamp)
-  const hasValidDate = !Number.isNaN(txDate.getTime())
+  const txDate = tx.timestamp ? new Date(tx.timestamp) : null
+  const hasValidDate = txDate !== null && !Number.isNaN(txDate.getTime())
   const relativeTime = hasValidDate
-    ? formatDistanceToNow(txDate, { addSuffix: true })
-    : 'Unknown time'
-  const fullDate = hasValidDate ? format(txDate, 'yyyy-MM-dd HH:mm:ss') : 'Unknown time'
+    ? formatDistanceToNow(txDate!, { addSuffix: true })
+    : tx.timestamp === null ? 'pending' : 'Unknown time'
+  const fullDate = hasValidDate ? format(txDate!, 'yyyy-MM-dd HH:mm:ss') : tx.timestamp === null ? 'Pending' : 'Unknown time'
   const displayValue = formatValue(tx.value)
 
   return (

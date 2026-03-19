@@ -92,6 +92,7 @@ export function HeatmapCalendar({
 
     for (const chain of ['lukso', 'ethereum', 'base'] as ChainKey[]) {
       for (const tx of transactions[chain]) {
+        if (!tx.timestamp) continue
         const txDate = tx.timestamp.split('T')[0]
         const day = dateMap.get(txDate)
         if (day) {
