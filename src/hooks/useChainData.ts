@@ -15,8 +15,9 @@ import type { Transaction, ChainStats, EventType, DailyActivity } from '../types
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function classifyEvent(tx: BlockscoutTx): EventType {
-  // Contract creation: `to` is null (deploying a new contract)
-  if (!tx.to) {
+  // Contract creation: `to` is null (direct deployment) or we explicitly
+  // tagged the tx as the related factory deployment for this address.
+  if (!tx.to || tx.related_created_contract) {
     return 'contract-creation'
   }
 
@@ -45,12 +46,14 @@ function getTransferHash(t: BlockscoutTokenTransfer): string | null {
 }
 
 function normalizeTx(tx: BlockscoutTx): Transaction {
+  const isRelatedContractCreation = !!tx.related_created_contract
+
   return {
     hash: tx.hash,
     blockNumber: tx.block ?? tx.block_number ?? null,
     timestamp: tx.timestamp,
     from: tx.from.hash,
-    to: tx.to?.hash ?? null,
+    to: isRelatedContractCreation ? null : tx.to?.hash ?? null,
     value: tx.value,
     method: tx.method,
     status: tx.status,
@@ -263,7 +266,8 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
         )
         newTx[chainKey] = sorted
 
-        const total = chainData.address?.transactions_count ?? chainData.address?.tx_count ?? sorted.length
+        const explorerTotal = chainData.address?.transactions_count ?? chainData.address?.tx_count ?? 0
+        const total = Math.max(explorerTotal, sorted.length)
         const last24h = sorted.filter((t) => is24hOld(t.timestamp)).length
         const lastTs = sorted[0]?.timestamp ?? null
 
