@@ -23,6 +23,9 @@ import { AgentCouncilPanel } from './AgentCouncilPanel'
 import { AddressSearch } from './AddressSearch'
 import { AddressBookmarks } from './AddressBookmarks'
 import { BalanceStrip } from './BalanceStrip'
+import { CounterpartyPanel } from './CounterpartyPanel'
+import { TokenPortfolio } from './TokenPortfolio'
+import { useTokenPortfolio } from '../hooks/useTokenPortfolio'
 
 // ── Hero Header ─────────────────────────────────────────────────────────────
 
@@ -232,6 +235,11 @@ export function ChainViewer() {
     dataVersion,
   } = useChainData(trackedAddress)
 
+  const {
+    tokens: tokenPortfolio,
+    isLoading: tokensLoading,
+  } = useTokenPortfolio(trackedAddress)
+
   // Build chain summaries from the useChainData stats
   const chainSummaries = (['lukso', 'ethereum', 'base'] as const).map((chain) => ({
     chain,
@@ -354,6 +362,18 @@ export function ChainViewer() {
             )}
           </motion.div>
         </AnimatePresence>
+      </div>
+
+      {/* Counterparty Panel + Token Portfolio */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <CounterpartyPanel
+          transactions={transactions}
+          trackedAddress={trackedAddress}
+        />
+        <TokenPortfolio
+          tokens={tokenPortfolio}
+          isLoading={tokensLoading}
+        />
       </div>
 
       {/* Agent Council Panel */}

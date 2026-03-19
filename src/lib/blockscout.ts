@@ -441,3 +441,44 @@ export async function fetchAllChains(address: string = AGENT_ADDRESS): Promise<A
 
   return { lukso, ethereum, base }
 }
+
+// ─── Token Balance types ─────────────────────────────────────────────────────
+
+/** A single token balance entry from /addresses/{address}/tokens */
+export interface BlockscoutTokenBalance {
+  token: {
+    address?: string | null
+    address_hash?: string | null
+    name: string | null
+    symbol: string | null
+    type: string
+    decimals: string | null
+    icon_url?: string | null
+    exchange_rate?: string | null
+  }
+  token_id?: string | null
+  token_instance?: unknown
+  value: string
+}
+
+export interface BlockscoutTokenBalancesResponse {
+  items: BlockscoutTokenBalance[]
+  next_page_params: NextPageParams | null
+}
+
+/**
+ * Fetch ERC-20 / LSP7 / LSP8 token balances held by the given address.
+ * Uses the Blockscout v2 /addresses/{address}/tokens endpoint.
+ */
+export async function fetchTokenBalances(
+  chain: ChainKey,
+  address: string = AGENT_ADDRESS,
+): Promise<BlockscoutTokenBalance[]> {
+  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}/tokens`)
+  try {
+    const res = await blockscoutFetch<BlockscoutTokenBalancesResponse>(url)
+    return res.items ?? []
+  } catch {
+    return []
+  }
+}
