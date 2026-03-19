@@ -51,6 +51,33 @@ function formatValue(value: string): string {
   return `${whole.toLocaleString()}.${fracStr}`
 }
 
+function formatTokenAmount(amount: string | null, decimals: string | null): string | null {
+  if (!amount || amount === '0') return null
+  const dec = parseInt(decimals ?? '18', 10)
+  if (isNaN(dec) || dec < 0) return amount
+
+  let num: bigint
+  try {
+    num = BigInt(amount)
+  } catch {
+    return amount
+  }
+
+  if (num === 0n) return null
+
+  if (dec === 0) return num.toLocaleString()
+
+  const divisor = 10n ** BigInt(dec)
+  const whole = num / divisor
+  const frac = num % divisor
+  const fracStr = frac.toString().padStart(dec, '0').slice(0, 4).replace(/0+$/, '')
+
+  if (whole === 0n && fracStr === '') return null
+  if (whole === 0n) return `0.${fracStr}`
+  if (fracStr === '') return whole.toLocaleString()
+  return `${whole.toLocaleString()}.${fracStr}`
+}
+
 // ── Group config ─────────────────────────────────────────────────────────────
 
 interface TxGroup {
@@ -253,6 +280,17 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
           expanded && 'border-gray-200 bg-gray-50 dark:border-dark-border dark:bg-dark-card'
         )}
       >
+        {/* Chain badge (shown in "All Chains" unified view) */}
+        {tx.chainKey && (
+          <span
+            className="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold uppercase leading-none text-white"
+            style={{ backgroundColor: CHAINS[tx.chainKey].color }}
+            title={CHAINS[tx.chainKey].name}
+          >
+            {CHAINS[tx.chainKey].name.slice(0, 3)}
+          </span>
+        )}
+
         {/* Event icon */}
         <EventBadge eventType={tx.eventType} iconOnly />
 
@@ -290,13 +328,22 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
           )}
         </div>
 
-        {/* Method / Event badge */}
-        <div className="hidden flex-shrink-0 sm:block">
+        {/* Method / Event badge + token transfer amount */}
+        <div className="hidden flex-shrink-0 items-center gap-1.5 sm:flex">
           <EventBadge eventType={tx.eventType} />
+          {tx.tokenTransfer && (() => {
+            const formattedAmount = formatTokenAmount(tx.tokenTransfer.amount, tx.tokenTransfer.decimals)
+            if (!formattedAmount) return null
+            return (
+              <span className="font-mono text-xs text-emerald-600 dark:text-emerald-400">
+                {formattedAmount} {tx.tokenTransfer.tokenSymbol ?? ''}
+              </span>
+            )
+          })()}
         </div>
 
         {/* Value */}
-        {displayValue !== '0' && (
+        {displayValue !== '0' && !tx.tokenTransfer && (
           <span className="hidden flex-shrink-0 font-mono text-xs text-foreground/70 md:block">
             {displayValue}
           </span>
@@ -419,6 +466,10 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
                   <div className="sm:col-span-2">
                     <span className="font-medium text-muted-foreground">Token Transfer</span>
                     <p className="mt-0.5 text-foreground">
+                      {(() => {
+                        const formattedAmount = formatTokenAmount(tx.tokenTransfer!.amount, tx.tokenTransfer!.decimals)
+                        return formattedAmount ? `${formattedAmount} ` : ''
+                      })()}
                       {tx.tokenTransfer.tokenName ?? 'Unknown Token'}{' '}
                       ({tx.tokenTransfer.tokenSymbol ?? '???'}) —{' '}
                       {tx.tokenTransfer.tokenType}

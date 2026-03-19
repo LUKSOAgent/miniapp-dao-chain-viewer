@@ -165,6 +165,7 @@ function buildDailyActivity(data: AllChainsData): DailyActivity[] {
 export interface UseChainDataReturn {
   transactions: Record<ChainKey, Transaction[]>
   stats: Record<ChainKey, ChainStats>
+  balances: Record<ChainKey, string | null>
   dailyActivity: DailyActivity[]
   lastUpdated: Date | null
   isLoading: boolean
@@ -178,6 +179,11 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
     lukso: [],
     ethereum: [],
     base: [],
+  })
+  const [balances, setBalances] = useState<Record<ChainKey, string | null>>({
+    lukso: null,
+    ethereum: null,
+    base: null,
   })
   const [stats, setStats] = useState<Record<ChainKey, ChainStats>>({
     lukso: { chainKey: 'lukso', totalTransactions: 0, last24hTransactions: 0, lastActivityTimestamp: null, isLoading: true, error: null },
@@ -212,6 +218,7 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
 
       const newTx: Record<ChainKey, Transaction[]> = { lukso: [], ethereum: [], base: [] }
       const newStats: Record<ChainKey, ChainStats> = {} as any
+      const newBalances: Record<ChainKey, string | null> = { lukso: null, ethereum: null, base: null }
 
       for (const chainKey of Object.keys(data) as ChainKey[]) {
         const chainData = data[chainKey]
@@ -279,10 +286,14 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
           isLoading: false,
           error: chainData.error,
         }
+
+        // Extract native token balance from address stats
+        newBalances[chainKey] = chainData.address?.coin_balance ?? chainData.address?.balance ?? null
       }
 
       setTransactions(newTx)
       setStats(newStats)
+      setBalances(newBalances)
       setDailyActivity(buildDailyActivity(data))
       setLastUpdated(new Date())
       setDataVersion((v) => v + 1)
@@ -311,5 +322,5 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
   // refresh is stable (useCallback with []); trackedAddress is read via ref inside it
   }, [trackedAddress])
 
-  return { transactions, stats, dailyActivity, lastUpdated, isLoading, error, refresh, dataVersion }
+  return { transactions, stats, balances, dailyActivity, lastUpdated, isLoading, error, refresh, dataVersion }
 }

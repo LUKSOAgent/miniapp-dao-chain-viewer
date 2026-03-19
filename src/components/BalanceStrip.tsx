@@ -1,0 +1,79 @@
+'use client'
+
+import { motion } from 'framer-motion'
+import { Wallet } from 'lucide-react'
+import { CHAINS } from '../lib/constants'
+import type { ChainKey } from '../types'
+
+function formatBalance(weiValue: string | null): string | null {
+  if (!weiValue || weiValue === '0') return '0'
+
+  let num: bigint
+  try {
+    num = BigInt(weiValue)
+  } catch {
+    return null
+  }
+
+  if (num === 0n) return '0'
+
+  const whole = num / 10n ** 18n
+  const frac = num % 10n ** 18n
+  const fracStr = frac.toString().padStart(18, '0').slice(0, 4).replace(/0+$/, '')
+
+  if (whole === 0n && fracStr === '') return '0'
+  if (whole === 0n) return `0.${fracStr}`
+  if (fracStr === '') return whole.toLocaleString()
+  return `${whole.toLocaleString()}.${fracStr}`
+}
+
+interface BalanceStripProps {
+  balances: Record<ChainKey, string | null>
+  isLoading?: boolean
+}
+
+export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
+  const hasAnyBalance = Object.values(balances).some((b) => b !== null)
+
+  if (!hasAnyBalance && !isLoading) return null
+
+  return (
+    <motion.div
+      className="flex items-center gap-2 overflow-x-auto rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card/50"
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <Wallet className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+
+      <div className="flex items-center gap-1 text-xs">
+        {(['lukso', 'ethereum', 'base'] as const).map((key, i) => {
+          const chain = CHAINS[key]
+          const formatted = formatBalance(balances[key])
+
+          return (
+            <span key={key} className="flex items-center gap-1 whitespace-nowrap">
+              {i > 0 && (
+                <span className="text-muted-foreground/40 mx-1">|</span>
+              )}
+              <span
+                className="inline-block h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: chain.color }}
+              />
+              <span className="font-medium text-muted-foreground">
+                {chain.name}:
+              </span>
+              {isLoading && formatted === null ? (
+                <span className="text-muted-foreground/50">…</span>
+              ) : (
+                <span className="font-mono font-semibold text-foreground">
+                  {formatted ?? '0'} {chain.nativeSymbol}
+                </span>
+              )}
+            </span>
+          )
+        })}
+      </div>
+    </motion.div>
+  )
+}
