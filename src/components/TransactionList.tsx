@@ -65,6 +65,7 @@ function formatTokenAmount(amount: string | null, decimals: string | null): stri
 
   if (num === 0n) return null
 
+  // Zero-decimal tokens: return raw integer directly
   if (dec === 0) return num.toLocaleString()
 
   const divisor = 10n ** BigInt(dec)
@@ -72,7 +73,8 @@ function formatTokenAmount(amount: string | null, decimals: string | null): stri
   const frac = num % divisor
   const fracStr = frac.toString().padStart(dec, '0').slice(0, 4).replace(/0+$/, '')
 
-  if (whole === 0n && fracStr === '') return null
+  // Non-zero amount but rounds to nothing displayable — show minimum indicator
+  if (whole === 0n && fracStr === '') return '< 0.0001'
   if (whole === 0n) return `0.${fracStr}`
   if (fracStr === '') return whole.toLocaleString()
   return `${whole.toLocaleString()}.${fracStr}`

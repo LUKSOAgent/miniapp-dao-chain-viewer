@@ -5,8 +5,10 @@ import { Wallet } from 'lucide-react'
 import { CHAINS } from '../lib/constants'
 import type { ChainKey } from '../types'
 
-function formatBalance(weiValue: string | null): string | null {
-  if (!weiValue || weiValue === '0') return '0'
+function formatBalance(weiValue: string | null | undefined): string | null {
+  // Return null to signal "no data" — caller decides how to display it
+  if (weiValue == null) return null
+  if (weiValue === '0') return '0'
 
   let num: bigint
   try {
@@ -28,12 +30,12 @@ function formatBalance(weiValue: string | null): string | null {
 }
 
 interface BalanceStripProps {
-  balances: Record<ChainKey, string | null>
+  balances: Record<ChainKey, string | null | undefined>
   isLoading?: boolean
 }
 
 export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
-  const hasAnyBalance = Object.values(balances).some((b) => b !== null)
+  const hasAnyBalance = Object.values(balances).some((b) => b != null)
 
   if (!hasAnyBalance && !isLoading) return null
 
@@ -49,7 +51,8 @@ export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
       <div className="flex items-center gap-1 text-xs">
         {(['lukso', 'ethereum', 'base'] as const).map((key, i) => {
           const chain = CHAINS[key]
-          const formatted = formatBalance(balances[key])
+          const raw = balances[key]
+          const formatted = formatBalance(raw)
 
           return (
             <span key={key} className="flex items-center gap-1 whitespace-nowrap">
@@ -65,9 +68,11 @@ export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
               </span>
               {isLoading && formatted === null ? (
                 <span className="text-muted-foreground/50">…</span>
+              ) : formatted === null ? (
+                <span className="font-mono font-semibold text-muted-foreground/50">—</span>
               ) : (
                 <span className="font-mono font-semibold text-foreground">
-                  {formatted ?? '0'} {chain.nativeSymbol}
+                  {formatted} {chain.nativeSymbol}
                 </span>
               )}
             </span>
