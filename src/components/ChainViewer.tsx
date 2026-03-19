@@ -21,6 +21,7 @@ import { NetworkStats } from './NetworkStats'
 import { HeatmapCalendar } from './HeatmapCalendar'
 import { AgentCouncilPanel } from './AgentCouncilPanel'
 import { AddressSearch } from './AddressSearch'
+import { AddressBookmarks } from './AddressBookmarks'
 import { BalanceStrip } from './BalanceStrip'
 
 // ── Hero Header ─────────────────────────────────────────────────────────────
@@ -267,11 +268,18 @@ export function ChainViewer() {
       {/* Full Hero */}
       <HeroHeader trackedAddress={trackedAddress} />
 
-      {/* Address Search */}
-      <AddressSearch
-        onAddressChange={setTrackedAddress}
-        currentAddress={trackedAddress}
-      />
+      {/* Address Search + Bookmarks */}
+      <div className="flex items-start gap-2">
+        <AddressSearch
+          onAddressChange={setTrackedAddress}
+          currentAddress={trackedAddress}
+          className="flex-1 min-w-0"
+        />
+        <AddressBookmarks
+          currentAddress={trackedAddress}
+          onSelect={setTrackedAddress}
+        />
+      </div>
 
       {/* Status bar */}
       <StatusBar lastUpdated={lastUpdated} isLoading={isLoading} onRefresh={refresh} />
