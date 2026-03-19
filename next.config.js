@@ -61,7 +61,7 @@ const nextConfig = {
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: blob: https://*.lukso.network https://eth.blockscout.com https://base.blockscout.com https://explorer.execution.mainnet.lukso.network https://api.universalprofile.cloud https://ipfs.io https://*.ipfs.io https://cloudflare-ipfs.com https://*.cloudflare-ipfs.com https://gateway.pinata.cloud https://*.pinata.cloud",
               "connect-src 'self' https://*.lukso.network https://rpc.mainnet.lukso.network https://eth.blockscout.com https://base.blockscout.com https://explorer.execution.mainnet.lukso.network https://api.universalprofile.cloud https://envio.lukso-mainnet.universal.tech https://cloudflare-ipfs.com https://*.cloudflare-ipfs.com https://ipfs.io https://*.ipfs.io https://gateway.pinata.cloud https://*.pinata.cloud",
-              "frame-ancestors 'self'",
+              "frame-ancestors *",
             ].join('; '),
           },
         ],

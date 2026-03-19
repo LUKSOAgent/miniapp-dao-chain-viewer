@@ -272,13 +272,13 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
         }
 
         const sorted = Array.from(txMap.values()).sort(
-          (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+          (a, b) => new Date(b.timestamp ?? 0).getTime() - new Date(a.timestamp ?? 0).getTime()
         )
         newTx[chainKey] = sorted
 
         const explorerTotal = chainData.address?.transactions_count ?? chainData.address?.tx_count ?? 0
         const total = Math.max(explorerTotal, sorted.length)
-        const last24h = sorted.filter((t) => is24hOld(t.timestamp)).length
+        const last24h = sorted.filter((t) => (t.timestamp ? is24hOld(t.timestamp) : false)).length
         const lastTs = sorted[0]?.timestamp ?? null
 
         newStats[chainKey] = {
