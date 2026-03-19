@@ -20,11 +20,10 @@ import { NetworkStats } from './NetworkStats'
 import { HeatmapCalendar } from './HeatmapCalendar'
 import { AgentCouncilPanel } from './AgentCouncilPanel'
 import { AddressSearch } from './AddressSearch'
-import { useCompactMode } from '../hooks/useCompactMode'
 
 // ── Hero Header ─────────────────────────────────────────────────────────────
 
-function HeroHeader({ trackedAddress, compact = false, isXs = false }: { trackedAddress: string; compact?: boolean; isXs?: boolean }) {
+function HeroHeader({ trackedAddress }: { trackedAddress: string }) {
   const [profile, setProfile] = useState<UPProfile | null>(null)
   const [copied, setCopied] = useState(false)
   const isAgentCouncil = trackedAddress.toLowerCase() === AGENT_COUNCIL_ADDRESS.toLowerCase()
@@ -57,67 +56,21 @@ function HeroHeader({ trackedAddress, compact = false, isXs = false }: { tracked
   const displayName = profile?.name || (isAgentCouncil ? 'Agent Council' : `${trackedAddress.slice(0, 6)}…${trackedAddress.slice(-4)}`)
   const truncatedAddr = `${trackedAddress.slice(0, 6)}…${trackedAddress.slice(-4)}`
 
-  // In xs compact mode: horizontal pill-style header instead of centered column
-  if (isXs) {
-    return (
-      <motion.div
-        className="flex items-center gap-2.5 rounded-xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2.5 mb-3"
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-      >
-        {/* Mini avatar */}
-        {profile?.avatar ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={profile.avatar}
-            alt={displayName}
-            className="h-8 w-8 rounded-full object-cover ring-2 ring-lukso/40 shrink-0"
-          />
-        ) : (
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-lukso to-purple-500 text-xs font-bold text-white ring-2 ring-lukso/40 shrink-0">
-            {displayName.slice(0, 2).toUpperCase()}
-          </div>
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-foreground">{displayName}</p>
-          <p className="font-mono text-[10px] text-muted-foreground truncate">{truncatedAddr}</p>
-        </div>
-        {/* Chain dots */}
-        <div className="flex items-center gap-1 shrink-0">
-          {(['lukso', 'ethereum', 'base'] as const).map((key) => (
-            <span
-              key={key}
-              className="inline-block h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: CHAINS[key].color }}
-            />
-          ))}
-        </div>
-      </motion.div>
-    )
-  }
-
-  // Standard compact (sm) or full layout
   return (
-    <div className={cn('relative text-center', compact ? 'mb-4' : 'mb-8')}>
-      {/* Background glow — skip in compact to save space */}
-      {!compact && (
-        <div className="pointer-events-none absolute inset-0 -top-20 mx-auto h-40 w-80 rounded-full bg-lukso/5 blur-[100px] dark:bg-lukso/10" />
-      )}
+    <div className="relative text-center mb-8">
+      {/* Background glow */}
+      <div className="pointer-events-none absolute inset-0 -top-20 mx-auto h-40 w-80 rounded-full bg-lukso/5 blur-[100px] dark:bg-lukso/10" />
 
       {/* Avatar + Name */}
       <motion.div
-        className={cn('flex flex-col items-center', compact ? 'gap-2' : 'gap-3')}
+        className="flex flex-col items-center gap-3"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
       >
         {/* Profile avatar */}
         {profile?.avatar ? (
-          <div className={cn(
-            'relative overflow-hidden rounded-full ring-2 ring-lukso/40 shadow-lg shadow-lukso/20',
-            compact ? 'h-10 w-10' : 'h-16 w-16 sm:h-20 sm:w-20'
-          )}>
+          <div className="relative overflow-hidden rounded-full ring-2 ring-lukso/40 shadow-lg shadow-lukso/20 h-16 w-16 sm:h-20 sm:w-20">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={profile.avatar}
@@ -126,23 +79,16 @@ function HeroHeader({ trackedAddress, compact = false, isXs = false }: { tracked
             />
           </div>
         ) : (
-          <div className={cn(
-            'flex items-center justify-center rounded-full bg-gradient-to-br from-lukso to-purple-500 font-bold text-white ring-2 ring-lukso/40 shadow-lg shadow-lukso/20',
-            compact ? 'h-10 w-10 text-sm' : 'h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl'
-          )}>
+          <div className="flex items-center justify-center rounded-full bg-gradient-to-br from-lukso to-purple-500 font-bold text-white ring-2 ring-lukso/40 shadow-lg shadow-lukso/20 h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl">
             {displayName.slice(0, 2).toUpperCase()}
           </div>
         )}
 
-        <h1 className={cn(
-          'bg-gradient-to-r from-lukso via-purple-400 to-base bg-clip-text font-extrabold tracking-tight text-transparent',
-          compact ? 'text-2xl' : 'text-4xl sm:text-5xl'
-        )}>
+        <h1 className="bg-gradient-to-r from-lukso via-purple-400 to-base bg-clip-text font-extrabold tracking-tight text-transparent text-4xl sm:text-5xl">
           {displayName}
         </h1>
       </motion.div>
 
-      {!compact && (
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -152,11 +98,10 @@ function HeroHeader({ trackedAddress, compact = false, isXs = false }: { tracked
           Multi-Chain Activity Monitor
         </p>
       </motion.div>
-      )}
 
       {/* Animated dots */}
       <motion.div
-        className={cn('flex items-center justify-center gap-2', compact ? 'mt-2' : 'mt-3')}
+        className="flex items-center justify-center gap-2 mt-3"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.4 }}
@@ -180,9 +125,9 @@ function HeroHeader({ trackedAddress, compact = false, isXs = false }: { tracked
         ))}
       </motion.div>
 
-      {/* Tracked address chip (compact, below name) */}
+      {/* Tracked address chip */}
       <motion.div
-        className={cn('flex justify-center', compact ? 'mt-1.5' : 'mt-3')}
+        className="flex justify-center mt-3"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.5 }}
@@ -267,12 +212,11 @@ function StatusBar({
   )
 }
 
-// ── Main ChainViewer ────────────────────────────────────────────────────────
+// ── Main ChainViewer (Full Landing Page) ────────────────────────────────────
 
 export function ChainViewer() {
   const [activeTab, setActiveTab] = useState<ChainKey>('lukso')
   const [trackedAddress, setTrackedAddress] = useState<string>(AGENT_COUNCIL_ADDRESS)
-  const { compactLevel, isCompact, isXs, containerRef } = useCompactMode()
   const {
     transactions,
     stats,
@@ -303,15 +247,10 @@ export function ChainViewer() {
     base: transactions.base.length,
   }
 
-  // Compact mode: reduce gaps between sections
-  const gap = isXs ? 'space-y-3' : isCompact ? 'space-y-4' : 'space-y-6'
-  // Compact mode: reduce padding in layout.tsx main container is max-w-7xl px-4
-  // But when embedded as iframe, the container shrinks — we just need to be fluid
-
   return (
-    <div ref={containerRef} className={gap}>
-      {/* Hero — adapts to compact level */}
-      <HeroHeader trackedAddress={trackedAddress} compact={isCompact} isXs={isXs} />
+    <div className="space-y-6">
+      {/* Full Hero */}
+      <HeroHeader trackedAddress={trackedAddress} />
 
       {/* Address Search */}
       <AddressSearch
@@ -319,10 +258,8 @@ export function ChainViewer() {
         currentAddress={trackedAddress}
       />
 
-      {/* Status bar — hide in xs to save vertical space, show inline info instead */}
-      {!isXs && (
-        <StatusBar lastUpdated={lastUpdated} isLoading={isLoading} onRefresh={refresh} />
-      )}
+      {/* Status bar */}
+      <StatusBar lastUpdated={lastUpdated} isLoading={isLoading} onRefresh={refresh} />
 
       {/* Global error */}
       {error && (
@@ -335,67 +272,33 @@ export function ChainViewer() {
         </motion.div>
       )}
 
-      {/* Network Stats strip — skip in xs (too cramped), keep in sm/md/full */}
-      {!isXs && (
-        <NetworkStats
-          chainSummaries={chainSummaries}
-          totalLast24h={totalLast24h}
-          grandTotal={grandTotal}
-          isLoading={isLoading && grandTotal === 0}
-        />
-      )}
+      {/* Network Stats strip */}
+      <NetworkStats
+        chainSummaries={chainSummaries}
+        totalLast24h={totalLast24h}
+        grandTotal={grandTotal}
+        isLoading={isLoading && grandTotal === 0}
+      />
 
-      {/* Stats Cards — 3-col on full, 2-col on md, 1-col (horizontal scroll) on xs */}
-      {!isXs ? (
-        <div className={cn(
-          'grid gap-3',
-          isCompact ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'
-        )}>
-          {(['lukso', 'ethereum', 'base'] as const).map((key) => (
-            <StatsCard key={key} stats={stats[key]} dataVersion={dataVersion} />
-          ))}
-        </div>
-      ) : (
-        /* xs: horizontal scroll strip of stat chips */
-        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-          {(['lukso', 'ethereum', 'base'] as const).map((key) => {
-            const chain = CHAINS[key]
-            const s = stats[key]
-            return (
-              <div
-                key={key}
-                className="shrink-0 rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2 min-w-[120px]"
-              >
-                <div className="flex items-center gap-1.5 mb-1">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: chain.color }} />
-                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">{chain.name}</span>
-                </div>
-                <p className="text-sm font-bold tabular-nums" style={{ color: chain.color }}>
-                  {s.totalTransactions.toLocaleString()}
-                </p>
-                <p className="text-[10px] text-muted-foreground">{s.last24hTransactions} today</p>
-              </div>
-            )
-          })}
-        </div>
-      )}
+      {/* Stats Cards — full 3-column grid */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {(['lukso', 'ethereum', 'base'] as const).map((key) => (
+          <StatsCard key={key} stats={stats[key]} dataVersion={dataVersion} />
+        ))}
+      </div>
 
-      {/* Activity Chart — hide in xs, show in sm+ */}
-      {!isXs && (
-        <ActivityChart data={dailyActivity} isLoading={isLoading && dailyActivity.length === 0} />
-      )}
+      {/* Activity Chart */}
+      <ActivityChart data={dailyActivity} isLoading={isLoading && dailyActivity.length === 0} />
 
-      {/* Activity Heatmap — hide in compact (too wide, not iframe-friendly) */}
-      {compactLevel === 'full' && (
-        <HeatmapCalendar
-          transactions={transactions}
-          activeChain={activeTab}
-          isLoading={isLoading && transactions.lukso.length === 0}
-        />
-      )}
+      {/* Activity Heatmap */}
+      <HeatmapCalendar
+        transactions={transactions}
+        activeChain={activeTab}
+        isLoading={isLoading && transactions.lukso.length === 0}
+      />
 
       {/* Chain Tabs + Transaction List */}
-      <div className={isXs ? 'space-y-2' : 'space-y-4'}>
+      <div className="space-y-4">
         <ChainTabs
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -414,31 +317,13 @@ export function ChainViewer() {
               transactions={transactions[activeTab]}
               chainKey={activeTab}
               isLoading={isLoading && transactions[activeTab].length === 0}
-              compact={isCompact}
             />
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Agent Council Panel — skip only in xs/sm compact modes */}
-      {(compactLevel === 'full' || compactLevel === 'md') && (
-        <AgentCouncilPanel stats={stats} />
-      )}
-
-      {/* xs: minimal refresh row at the bottom */}
-      {isXs && (
-        <div className="flex items-center justify-between text-[10px] text-muted-foreground pb-1">
-          <span>{lastUpdated ? `Updated ${format(lastUpdated, 'HH:mm')}` : 'Loading…'}</span>
-          <button
-            onClick={refresh}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1 rounded px-2 py-0.5 bg-gray-100 dark:bg-dark-card hover:bg-gray-200 dark:hover:bg-dark-border transition-colors"
-          >
-            <RefreshCw className={cn('h-2.5 w-2.5', isLoading && 'animate-spin')} />
-            Refresh
-          </button>
-        </div>
-      )}
+      {/* Agent Council Panel */}
+      <AgentCouncilPanel stats={stats} />
     </div>
   )
 }
