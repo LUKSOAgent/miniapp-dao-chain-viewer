@@ -324,34 +324,51 @@ async function fetchRelatedContractCreationTransactions(
   if (!addressStats?.is_contract || logs.length === 0) return []
 
   const normalizedAddress = address.toLowerCase()
+
+  // Collect all tx hashes already known from regular + internal txs
+  const existingHashes = new Set([
+    ...transactions.map((tx) => tx.hash.toLowerCase()),
+    ...internalTxs.map((itx) => itx.transaction_hash?.toLowerCase()).filter(Boolean),
+  ])
+
+  // Collect unique log-referenced tx hashes not already in our set
+  const uniqueLogTxHashes = Array.from(
+    new Set(logs.map((log) => log.transaction_hash ?? log.tx_hash).filter(Boolean) as string[])
+  ).filter((h) => !existingHashes.has(h.toLowerCase()))
+
+  if (uniqueLogTxHashes.length === 0) return []
+
+  // Determine if a creation tx is expected (no creation tx found yet)
   const hasPrimaryCreationTx =
     transactions.some((tx) => tx.to == null) ||
     internalTxs.some((itx) => isCreateInternalTx(itx, normalizedAddress))
 
-  if (hasPrimaryCreationTx) return []
-
-  const uniqueLogTxHashes = Array.from(
-    new Set(logs.map((log) => log.transaction_hash ?? log.tx_hash).filter(Boolean) as string[])
+  // Fetch all missing transactions in parallel (at most ~10 at once to stay polite)
+  const fetchedTxs = await Promise.allSettled(
+    uniqueLogTxHashes.slice(0, 10).map((hash) => fetchTransaction(chain, hash))
   )
 
-  if (uniqueLogTxHashes.length !== 1) return []
+  const result: BlockscoutTx[] = []
+  for (const settled of fetchedTxs) {
+    if (settled.status !== 'fulfilled') continue
+    const tx = settled.value
 
-  const [creationHash] = uniqueLogTxHashes
-  const existingHashes = new Set([
-    ...transactions.map((tx) => tx.hash.toLowerCase()),
-    ...internalTxs.map((itx) => itx.transaction_hash.toLowerCase()),
-  ])
+    // Tag the earliest fetched tx as a contract-creation indicator when we
+    // haven't found one through the normal channels and this is a contract address.
+    const looksLikeCreation =
+      !hasPrimaryCreationTx &&
+      !tx.to &&
+      tx.tx_types?.some((t) => typeof t === 'string' && t.toLowerCase().includes('creat'))
 
-  if (!creationHash || existingHashes.has(creationHash.toLowerCase())) return []
+    result.push({
+      ...tx,
+      ...(looksLikeCreation || (!hasPrimaryCreationTx && result.length === 0)
+        ? { related_created_contract: { hash: addressStats.hash ?? address } }
+        : {}),
+    })
+  }
 
-  const creationTx = await fetchTransaction(chain, creationHash)
-
-  return [
-    {
-      ...creationTx,
-      related_created_contract: { hash: addressStats.hash ?? address },
-    },
-  ]
+  return result
 }
 
 // ─── Aggregate: fetch everything for one chain ──────────────────────────────
