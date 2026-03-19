@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { RefreshCw, Copy, Check, ExternalLink } from 'lucide-react'
 import { format } from 'date-fns'
@@ -11,9 +11,11 @@ import { useChainData } from '../hooks/useChainData'
 import { fetchUPProfile } from '../lib/agentCouncil'
 import type { UPProfile } from '../lib/agentCouncil'
 import { ChainTabs } from './ChainTabs'
+import type { TabKey } from './ChainTabs'
 import { TransactionList } from './TransactionList'
 import { AgentCouncilPanel } from './AgentCouncilPanel'
 import { useCompactMode } from '../hooks/useCompactMode'
+import { BalanceStrip } from './BalanceStrip'
 
 // ── Compact Header (pill-style, no hero) ────────────────────────────────────
 
@@ -248,17 +250,30 @@ interface WidgetViewerProps {
 }
 
 export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
-  const [activeTab, setActiveTab] = useState<ChainKey>('lukso')
+  const [activeTab, setActiveTab] = useState<TabKey>('lukso')
   const [trackedAddress] = useState<string>(initialAddress || AGENT_COUNCIL_ADDRESS)
   const { compactLevel, isCompact, isXs, containerRef } = useCompactMode()
   const {
     transactions,
     stats,
+    balances,
     lastUpdated,
     isLoading,
     error,
     refresh,
   } = useChainData(trackedAddress)
+
+  // Merged cross-chain timeline for "All" tab
+  const allChainTransactions = useMemo(() => {
+    const merged: import('../types').Transaction[] = []
+    for (const chainKey of ['lukso', 'ethereum', 'base'] as const) {
+      for (const tx of transactions[chainKey]) {
+        merged.push({ ...tx, chainKey })
+      }
+    }
+    merged.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    return merged
+  }, [transactions])
 
   const txCounts: Record<ChainKey, number> = {
     lukso: transactions.lukso.length,
@@ -275,6 +290,9 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
 
       {/* Compact inline stats */}
       <CompactStats stats={stats} isXs={isXs} />
+
+      {/* Balance Strip */}
+      <BalanceStrip balances={balances} isLoading={isLoading} />
 
       {/* Error */}
       {error && (
@@ -303,12 +321,21 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
             exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.2 }}
           >
-            <TransactionList
-              transactions={transactions[activeTab]}
-              chainKey={activeTab}
-              isLoading={isLoading && transactions[activeTab].length === 0}
-              compact={isCompact}
-            />
+            {activeTab === 'all' ? (
+              <TransactionList
+                transactions={allChainTransactions}
+                chainKey="lukso"
+                isLoading={isLoading && allChainTransactions.length === 0}
+                compact={isCompact}
+              />
+            ) : (
+              <TransactionList
+                transactions={transactions[activeTab]}
+                chainKey={activeTab}
+                isLoading={isLoading && transactions[activeTab].length === 0}
+                compact={isCompact}
+              />
+            )}
           </motion.div>
         </AnimatePresence>
       </div>

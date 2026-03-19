@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { motion, AnimatePresence } from 'framer-motion'
 import { RefreshCw, Clock, Wifi, Copy, Check, ExternalLink } from 'lucide-react'
@@ -15,11 +15,13 @@ import { StatsCard } from './StatsCard'
 // ActivityChart uses recharts which accesses window during SSR — load client-only
 const ActivityChart = dynamic(() => import('./ActivityChart').then((m) => m.ActivityChart), { ssr: false })
 import { ChainTabs } from './ChainTabs'
+import type { TabKey } from './ChainTabs'
 import { TransactionList } from './TransactionList'
 import { NetworkStats } from './NetworkStats'
 import { HeatmapCalendar } from './HeatmapCalendar'
 import { AgentCouncilPanel } from './AgentCouncilPanel'
 import { AddressSearch } from './AddressSearch'
+import { BalanceStrip } from './BalanceStrip'
 
 // ── Hero Header ─────────────────────────────────────────────────────────────
 
@@ -215,11 +217,12 @@ function StatusBar({
 // ── Main ChainViewer (Full Landing Page) ────────────────────────────────────
 
 export function ChainViewer() {
-  const [activeTab, setActiveTab] = useState<ChainKey>('lukso')
+  const [activeTab, setActiveTab] = useState<TabKey>('lukso')
   const [trackedAddress, setTrackedAddress] = useState<string>(AGENT_COUNCIL_ADDRESS)
   const {
     transactions,
     stats,
+    balances,
     dailyActivity,
     lastUpdated,
     isLoading,
@@ -247,6 +250,18 @@ export function ChainViewer() {
     base: transactions.base.length,
   }
 
+  // Merged cross-chain timeline for "All" tab
+  const allChainTransactions = useMemo(() => {
+    const merged: import('../types').Transaction[] = []
+    for (const chainKey of ['lukso', 'ethereum', 'base'] as const) {
+      for (const tx of transactions[chainKey]) {
+        merged.push({ ...tx, chainKey })
+      }
+    }
+    merged.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    return merged
+  }, [transactions])
+
   return (
     <div className="space-y-6">
       {/* Full Hero */}
@@ -271,6 +286,9 @@ export function ChainViewer() {
           {error}
         </motion.div>
       )}
+
+      {/* Balance Strip */}
+      <BalanceStrip balances={balances} isLoading={isLoading} />
 
       {/* Network Stats strip */}
       <NetworkStats
@@ -313,11 +331,19 @@ export function ChainViewer() {
             exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.2 }}
           >
-            <TransactionList
-              transactions={transactions[activeTab]}
-              chainKey={activeTab}
-              isLoading={isLoading && transactions[activeTab].length === 0}
-            />
+            {activeTab === 'all' ? (
+              <TransactionList
+                transactions={allChainTransactions}
+                chainKey="lukso"
+                isLoading={isLoading && allChainTransactions.length === 0}
+              />
+            ) : (
+              <TransactionList
+                transactions={transactions[activeTab]}
+                chainKey={activeTab}
+                isLoading={isLoading && transactions[activeTab].length === 0}
+              />
+            )}
           </motion.div>
         </AnimatePresence>
       </div>

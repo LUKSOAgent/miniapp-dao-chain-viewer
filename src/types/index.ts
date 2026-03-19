@@ -16,6 +16,8 @@ export interface Transaction {
   raw_input?: string
   decodedData?: DecodedData | null
   tokenTransfer?: TokenTransferInfo | null
+  /** Which chain this transaction originated from (used in unified "All Chains" view) */
+  chainKey?: ChainKey
 }
 
 export type EventType =

@@ -55,22 +55,39 @@ const CHAIN_LOGOS: Record<ChainKey, React.ComponentType<{ className?: string }>>
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
+/** Extended tab type that includes 'all' for unified cross-chain view */
+export type TabKey = ChainKey | 'all'
+
 interface ChainTabsProps {
-  activeTab: ChainKey
-  onTabChange: (tab: ChainKey) => void
+  activeTab: TabKey
+  onTabChange: (tab: TabKey) => void
   txCounts: Record<ChainKey, number>
+  showAllTab?: boolean
 }
 
 const CHAIN_KEYS: ChainKey[] = ['lukso', 'ethereum', 'base']
 
-export function ChainTabs({ activeTab, onTabChange, txCounts }: ChainTabsProps) {
+function AllChainsLogo({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="10" cy="16" r="6" fill="#FE005B" opacity="0.8" />
+      <circle cx="22" cy="16" r="6" fill="#0052FF" opacity="0.8" />
+      <circle cx="16" cy="10" r="6" fill="#627EEA" opacity="0.8" />
+    </svg>
+  )
+}
+
+export function ChainTabs({ activeTab, onTabChange, txCounts, showAllTab = true }: ChainTabsProps) {
   const [prevCounts, setPrevCounts] = useState<Record<ChainKey, number>>(txCounts)
-  const [pulsing, setPulsing] = useState<Record<ChainKey, boolean>>({
+  const [pulsing, setPulsing] = useState<Record<string, boolean>>({
+    all: false,
     lukso: false,
     ethereum: false,
     base: false,
   })
   const isFirstRender = useRef(true)
+
+  const totalCount = CHAIN_KEYS.reduce((sum, key) => sum + txCounts[key], 0)
 
   // Detect new transactions and trigger pulse
   useEffect(() => {
@@ -80,12 +97,13 @@ export function ChainTabs({ activeTab, onTabChange, txCounts }: ChainTabsProps) 
       return
     }
 
-    const newPulsing: Record<ChainKey, boolean> = { lukso: false, ethereum: false, base: false }
+    const newPulsing: Record<string, boolean> = { all: false, lukso: false, ethereum: false, base: false }
     let anyPulse = false
 
     for (const key of CHAIN_KEYS) {
       if (txCounts[key] > prevCounts[key]) {
         newPulsing[key] = true
+        newPulsing['all'] = true
         anyPulse = true
       }
     }
@@ -93,7 +111,7 @@ export function ChainTabs({ activeTab, onTabChange, txCounts }: ChainTabsProps) 
     if (anyPulse) {
       setPulsing(newPulsing)
       const timer = setTimeout(() => {
-        setPulsing({ lukso: false, ethereum: false, base: false })
+        setPulsing({ all: false, lukso: false, ethereum: false, base: false })
       }, 2000)
       setPrevCounts(txCounts)
       return () => clearTimeout(timer)
@@ -104,6 +122,80 @@ export function ChainTabs({ activeTab, onTabChange, txCounts }: ChainTabsProps) 
     <div className="relative">
       {/* Tab bar */}
       <div className="flex gap-1 rounded-xl border border-gray-200 bg-gray-50 p-1 dark:border-dark-border dark:bg-dark-card/50 sm:gap-2">
+        {/* "All Chains" tab */}
+        {showAllTab && (() => {
+          const isActive = activeTab === 'all'
+          const isPulsing = pulsing['all']
+          const allColor = '#8B5CF6' // purple for the unified view
+
+          return (
+            <button
+              key="all"
+              onClick={() => onTabChange('all')}
+              className={cn(
+                'relative flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors sm:gap-2 sm:px-4',
+                isActive
+                  ? 'text-foreground'
+                  : 'text-muted-foreground hover:text-foreground/80'
+              )}
+            >
+              {isActive && (
+                <motion.div
+                  layoutId="activeTab"
+                  className="absolute inset-0 rounded-lg bg-white shadow-sm dark:bg-dark-bg"
+                  style={{
+                    boxShadow: `0 0 20px ${allColor}15`,
+                    border: `1px solid ${allColor}30`,
+                  }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                />
+              )}
+              {isActive && (
+                <motion.div
+                  layoutId="activeTabAccent"
+                  className="absolute -bottom-0.5 left-1/4 right-1/4 h-[2px] rounded-full"
+                  style={{
+                    backgroundColor: allColor,
+                    boxShadow: `0 0 8px ${allColor}80`,
+                  }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-1.5 sm:gap-2">
+                <AllChainsLogo className="h-4 w-4 sm:h-5 sm:w-5" />
+                <span className="hidden xs:inline sm:inline">All</span>
+                {totalCount > 0 && (
+                  <span className="relative">
+                    <motion.span
+                      className={cn(
+                        'inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none',
+                        isActive
+                          ? 'text-white'
+                          : 'bg-gray-200 text-gray-600 dark:bg-dark-border dark:text-gray-400'
+                      )}
+                      style={isActive ? { backgroundColor: allColor } : undefined}
+                      animate={isPulsing ? { scale: [1, 1.25, 1] } : {}}
+                      transition={{ duration: 0.6, repeat: isPulsing ? 2 : 0, ease: 'easeInOut' }}
+                    >
+                      {totalCount > 999 ? '999+' : totalCount}
+                    </motion.span>
+                    {isPulsing && (
+                      <motion.span
+                        className="absolute inset-0 rounded-full"
+                        style={{ border: `2px solid ${allColor}` }}
+                        initial={{ opacity: 0.8, scale: 1 }}
+                        animate={{ opacity: 0, scale: 1.8 }}
+                        transition={{ duration: 1, repeat: 2, ease: 'easeOut' }}
+                      />
+                    )}
+                  </span>
+                )}
+              </span>
+            </button>
+          )
+        })()}
+
+        {/* Per-chain tabs */}
         {CHAIN_KEYS.map((key) => {
           const chain = CHAINS[key]
           const isActive = activeTab === key
@@ -220,11 +312,11 @@ export function ChainTabs({ activeTab, onTabChange, txCounts }: ChainTabsProps) 
         <motion.div
           className="h-0.5 w-12 rounded-full"
           animate={{
-            backgroundColor: CHAINS[activeTab].color,
+            backgroundColor: activeTab === 'all' ? '#8B5CF6' : CHAINS[activeTab].color,
           }}
           transition={{ duration: 0.3 }}
           style={{
-            boxShadow: `0 0 8px ${CHAINS[activeTab].color}60`,
+            boxShadow: `0 0 8px ${activeTab === 'all' ? '#8B5CF6' : CHAINS[activeTab].color}60`,
           }}
         />
       </div>
