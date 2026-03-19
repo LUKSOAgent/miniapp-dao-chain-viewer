@@ -134,6 +134,7 @@ function buildDailyActivity(data: AllChainsData): DailyActivity[] {
     for (const tx of data[chainKey].transactions) {
       if (seen.has(tx.hash)) continue
       seen.add(tx.hash)
+      if (!tx.timestamp) continue
       const txDate = tx.timestamp.split('T')[0]
       const day = days.find((d) => d.date === txDate)
       if (day) day[chainKey]++
@@ -142,6 +143,7 @@ function buildDailyActivity(data: AllChainsData): DailyActivity[] {
     for (const itx of data[chainKey].internalTxs) {
       if (!itx.transaction_hash || seen.has(itx.transaction_hash)) continue
       seen.add(itx.transaction_hash)
+      if (!itx.timestamp) continue
       const txDate = itx.timestamp.split('T')[0]
       const day = days.find((d) => d.date === txDate)
       if (day) day[chainKey]++
@@ -151,6 +153,7 @@ function buildDailyActivity(data: AllChainsData): DailyActivity[] {
       const hash = t.transaction_hash ?? t.tx_hash
       if (!hash || seen.has(hash)) continue
       seen.add(hash)
+      if (!t.timestamp) continue
       const txDate = t.timestamp.split('T')[0]
       const day = days.find((d) => d.date === txDate)
       if (day) day[chainKey]++

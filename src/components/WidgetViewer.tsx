@@ -271,7 +271,7 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
         merged.push({ ...tx, chainKey })
       }
     }
-    merged.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    merged.sort((a, b) => new Date(b.timestamp ?? 0).getTime() - new Date(a.timestamp ?? 0).getTime())
     return merged
   }, [transactions])
 

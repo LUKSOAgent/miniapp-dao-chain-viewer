@@ -86,7 +86,9 @@ function FeedItem({ tx, chainKey, index }: FeedItemProps) {
   const chain = CHAINS[chainKey]
   const eventConfig = EVENT_COLORS[tx.eventType]
   const txUrl = `${chain.explorerUrl}/tx/${tx.hash}`
-  const relativeTime = formatDistanceToNow(new Date(tx.timestamp), { addSuffix: true })
+  const relativeTime = tx.timestamp
+    ? formatDistanceToNow(new Date(tx.timestamp), { addSuffix: true })
+    : 'pending'
 
   const methodDisplay = tx.method
     ? tx.method.length > 20
@@ -186,7 +188,7 @@ export function LiveFeed({ transactions, isLoading }: LiveFeedProps) {
     }
 
     allTxs.sort(
-      (a, b) => new Date(b.tx.timestamp).getTime() - new Date(a.tx.timestamp).getTime()
+      (a, b) => new Date(b.tx.timestamp ?? 0).getTime() - new Date(a.tx.timestamp ?? 0).getTime()
     )
 
     return allTxs.slice(0, 5)
