@@ -1,15 +1,5 @@
-'use client'
-
-import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
-import { WidgetViewer } from '@/components/WidgetViewer'
-
-function WidgetContent() {
-  const searchParams = useSearchParams()
-  const address = searchParams.get('address') || undefined
-
-  return <WidgetViewer initialAddress={address} />
-}
+import { WidgetContent } from './WidgetContent'
 
 export default function WidgetPage() {
   return (
