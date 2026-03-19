@@ -255,7 +255,8 @@ interface TxRowProps {
 
 function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRowProps) {
   const [expanded, setExpanded] = useState(false)
-  const chain = CHAINS[chainKey]
+  const effectiveChainKey = (tx.chainKey ?? chainKey) as ChainKey
+  const chain = CHAINS[effectiveChainKey]
   const txUrl = `${chain.explorerUrl}/tx/${tx.hash}`
 
   const txDate = new Date(tx.timestamp)
