@@ -17,6 +17,9 @@ import { AgentCouncilPanel } from './AgentCouncilPanel'
 import { useCompactMode } from '../hooks/useCompactMode'
 import { BalanceStrip } from './BalanceStrip'
 import { AddressBookmarks } from './AddressBookmarks'
+import { CounterpartyPanel } from './CounterpartyPanel'
+import { TokenPortfolio } from './TokenPortfolio'
+import { useTokenPortfolio } from '../hooks/useTokenPortfolio'
 
 // ── Compact Header (pill-style, no hero) ────────────────────────────────────
 
@@ -264,6 +267,11 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
     refresh,
   } = useChainData(trackedAddress)
 
+  const {
+    tokens: tokenPortfolio,
+    isLoading: tokensLoading,
+  } = useTokenPortfolio(trackedAddress)
+
   // Merged cross-chain timeline for "All" tab
   const allChainTransactions = useMemo(() => {
     const merged: import('../types').Transaction[] = []
@@ -351,6 +359,18 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* Counterparty Panel + Token Portfolio — compact/collapsible in widget */}
+      <CounterpartyPanel
+        transactions={transactions}
+        trackedAddress={trackedAddress}
+        compact
+      />
+      <TokenPortfolio
+        tokens={tokenPortfolio}
+        isLoading={tokensLoading}
+        compact
+      />
 
       {/* Agent Council Panel — only show if width allows (md or larger) */}
       {(compactLevel === 'full' || compactLevel === 'md') && (
