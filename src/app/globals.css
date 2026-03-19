@@ -276,3 +276,19 @@ body {
 .animate-slide-in {
   animation: slide-in-from-top 0.4s ease-out;
 }
+
+/* ── iframe / Grid embed optimizations ─────────────────────────────────── */
+/* When the app is embedded as an iframe in The Grid (LSP28),
+   the sticky header stays within the iframe viewport correctly,
+   but the ambient background orbs are disabled to reduce paint cost. */
+@media (max-width: 640px) {
+  /* Reduce animation cost in narrow iframe contexts */
+  .dark body {
+    animation: none;
+    background: #0A0A0F;
+  }
+  body {
+    animation: none;
+    background: #f8f9fc;
+  }
+}

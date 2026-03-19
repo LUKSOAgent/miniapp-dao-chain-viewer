@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ChevronDown,
@@ -24,6 +24,7 @@ import { AddressChip } from './AddressChip'
 import { DecodePanel } from './DecodePanel'
 import { useAddressProfiles, ProfileMap } from '@/hooks/useAddressProfiles'
 import { AddressWithProfile } from './AddressWithProfile'
+import { FilterBar, TxFilter, DEFAULT_FILTER, applyFilter } from './FilterBar'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -582,10 +583,12 @@ interface TransactionListProps {
   transactions: Transaction[]
   chainKey: ChainKey
   isLoading?: boolean
+  compact?: boolean
 }
 
-export function TransactionList({ transactions, chainKey, isLoading }: TransactionListProps) {
+export function TransactionList({ transactions, chainKey, isLoading, compact = false }: TransactionListProps) {
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null)
+  const [filter, setFilter] = useState<TxFilter>(DEFAULT_FILTER)
   const chain = CHAINS[chainKey]
 
   // Collect unique addresses from transactions
@@ -600,14 +603,20 @@ export function TransactionList({ transactions, chainKey, isLoading }: Transacti
 
   const addressProfiles = useAddressProfiles(allAddresses)
 
-  // Group transactions by type
+  // Apply filter
+  const filteredTransactions = useMemo(
+    () => applyFilter(transactions, filter),
+    [transactions, filter]
+  )
+
+  // Group filtered transactions by type
   const groupedTxs = useMemo(() => {
     const groups: Record<string, Transaction[]> = {}
     for (const group of TX_GROUPS) {
       groups[group.key] = []
     }
 
-    for (const tx of transactions) {
+    for (const tx of filteredTransactions) {
       const group = TX_GROUPS.find((g) => g.eventTypes.includes(tx.eventType))
       if (group) {
         groups[group.key].push(tx)
@@ -617,13 +626,18 @@ export function TransactionList({ transactions, chainKey, isLoading }: Transacti
     }
 
     return groups
-  }, [transactions])
+  }, [filteredTransactions])
 
   // Count non-empty groups
   const nonEmptyGroups = useMemo(
     () => TX_GROUPS.filter((g) => groupedTxs[g.key].length > 0),
     [groupedTxs]
   )
+
+  // Reset filter when chain changes
+  useEffect(() => {
+    setFilter(DEFAULT_FILTER)
+  }, [chainKey])
 
   if (isLoading) {
     return (
@@ -663,11 +677,21 @@ export function TransactionList({ transactions, chainKey, isLoading }: Transacti
   return (
     <>
       <div className="space-y-4">
+        {/* Filter Bar */}
+        <FilterBar
+          filter={filter}
+          onChange={setFilter}
+          transactions={transactions}
+          compact={compact}
+        />
+
         {/* Header */}
         <div className="flex items-center justify-between px-1">
           <p className="text-xs text-muted-foreground">
-            {transactions.length} transaction{transactions.length !== 1 ? 's' : ''} across{' '}
-            {nonEmptyGroups.length} group{nonEmptyGroups.length !== 1 ? 's' : ''}
+            {filteredTransactions.length !== transactions.length
+              ? `${filteredTransactions.length} of ${transactions.length} transaction${transactions.length !== 1 ? 's' : ''}`
+              : `${transactions.length} transaction${transactions.length !== 1 ? 's' : ''}`}{' '}
+            across {nonEmptyGroups.length} group{nonEmptyGroups.length !== 1 ? 's' : ''}
           </p>
         </div>
 
