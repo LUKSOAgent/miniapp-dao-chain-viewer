@@ -16,6 +16,7 @@ import { TransactionList } from './TransactionList'
 import { AgentCouncilPanel } from './AgentCouncilPanel'
 import { useCompactMode } from '../hooks/useCompactMode'
 import { BalanceStrip } from './BalanceStrip'
+import { AddressBookmarks } from './AddressBookmarks'
 
 // ── Compact Header (pill-style, no hero) ────────────────────────────────────
 
@@ -251,7 +252,7 @@ interface WidgetViewerProps {
 
 export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('lukso')
-  const [trackedAddress] = useState<string>(initialAddress || AGENT_COUNCIL_ADDRESS)
+  const [trackedAddress, setTrackedAddress] = useState<string>(initialAddress || AGENT_COUNCIL_ADDRESS)
   const { compactLevel, isCompact, isXs, containerRef } = useCompactMode()
   const {
     transactions,
@@ -286,7 +287,18 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
   return (
     <div ref={containerRef} className={gap}>
       {/* Compact header — no hero, just name/avatar */}
-      <WidgetHeader trackedAddress={trackedAddress} isXs={isXs} />
+      <div className="flex items-start gap-2">
+        <div className="flex-1 min-w-0">
+          <WidgetHeader trackedAddress={trackedAddress} isXs={isXs} />
+        </div>
+        <div className="shrink-0 pt-0.5">
+          <AddressBookmarks
+            currentAddress={trackedAddress}
+            onSelect={setTrackedAddress}
+            compact={isXs}
+          />
+        </div>
+      </div>
 
       {/* Compact inline stats */}
       <CompactStats stats={stats} isXs={isXs} />

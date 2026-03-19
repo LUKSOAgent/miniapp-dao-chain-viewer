@@ -26,6 +26,7 @@ import { DecodePanel } from './DecodePanel'
 import { useAddressProfiles, ProfileMap } from '@/hooks/useAddressProfiles'
 import { AddressWithProfile } from './AddressWithProfile'
 import { FilterBar, TxFilter, DEFAULT_FILTER, applyFilter } from './FilterBar'
+import { TransactionSearch, applyTextSearch } from './TransactionSearch'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -660,6 +661,7 @@ interface TransactionListProps {
 export function TransactionList({ transactions, chainKey, isLoading, compact = false }: TransactionListProps) {
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null)
   const [filter, setFilter] = useState<TxFilter>(DEFAULT_FILTER)
+  const [searchQuery, setSearchQuery] = useState('')
   const chain = CHAINS[chainKey]
 
   // Collect unique addresses from transactions
@@ -674,10 +676,15 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
 
   const addressProfiles = useAddressProfiles(allAddresses)
 
-  // Apply filter
-  const filteredTransactions = useMemo(
+  // Apply type filter first, then text search
+  const filterFiltered = useMemo(
     () => applyFilter(transactions, filter),
     [transactions, filter]
+  )
+
+  const filteredTransactions = useMemo(
+    () => applyTextSearch(filterFiltered, searchQuery),
+    [filterFiltered, searchQuery]
   )
 
   // Group filtered transactions by type
@@ -705,9 +712,10 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
     [groupedTxs]
   )
 
-  // Reset filter when chain changes
+  // Reset filter and search when chain changes
   useEffect(() => {
     setFilter(DEFAULT_FILTER)
+    setSearchQuery('')
   }, [chainKey])
 
   if (isLoading) {
@@ -748,6 +756,15 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
   return (
     <>
       <div className="space-y-4">
+        {/* Text Search */}
+        <TransactionSearch
+          query={searchQuery}
+          onChange={setSearchQuery}
+          totalCount={filterFiltered.length}
+          matchCount={filteredTransactions.length}
+          compact={compact}
+        />
+
         {/* Filter Bar */}
         <FilterBar
           filter={filter}
@@ -766,7 +783,7 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
           </p>
         </div>
 
-        {/* Empty state when filter matches nothing */}
+        {/* Empty state when filter/search matches nothing */}
         {filteredTransactions.length === 0 && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
@@ -778,14 +795,18 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
               <Filter className="h-5 w-5 text-muted-foreground" />
             </div>
             <div className="text-center">
-              <p className="text-sm font-medium text-foreground">No transactions match this filter</p>
-              <p className="mt-1 text-xs text-muted-foreground">Try selecting a different type or clearing the filter</p>
+              <p className="text-sm font-medium text-foreground">No transactions match</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {searchQuery.trim()
+                  ? `No results for "${searchQuery}" — try a different search or clear it`
+                  : 'Try selecting a different type or clearing the filter'}
+              </p>
             </div>
             <button
-              onClick={() => setFilter(DEFAULT_FILTER)}
+              onClick={() => { setFilter(DEFAULT_FILTER); setSearchQuery('') }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-foreground transition-all hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border"
             >
-              Clear filter
+              Clear filter &amp; search
             </button>
           </motion.div>
         )}
