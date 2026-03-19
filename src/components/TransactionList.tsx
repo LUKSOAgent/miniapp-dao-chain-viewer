@@ -14,6 +14,7 @@ import {
   Gem,
   Circle,
   FileCode,
+  Filter,
 } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { cn } from '../lib/utils'
@@ -695,8 +696,32 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
           </p>
         </div>
 
+        {/* Empty state when filter matches nothing */}
+        {filteredTransactions.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            className="flex flex-col items-center justify-center py-12 gap-3"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-dark-border/50">
+              <Filter className="h-5 w-5 text-muted-foreground" />
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-medium text-foreground">No transactions match this filter</p>
+              <p className="mt-1 text-xs text-muted-foreground">Try selecting a different type or clearing the filter</p>
+            </div>
+            <button
+              onClick={() => setFilter(DEFAULT_FILTER)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-foreground transition-all hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border"
+            >
+              Clear filter
+            </button>
+          </motion.div>
+        )}
+
         {/* Grouped transaction sections */}
-        {TX_GROUPS.map((group) => (
+        {filteredTransactions.length > 0 && TX_GROUPS.map((group) => (
           <GroupSection
             key={group.key}
             group={group}

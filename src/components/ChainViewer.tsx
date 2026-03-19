@@ -420,8 +420,8 @@ export function ChainViewer() {
         </AnimatePresence>
       </div>
 
-      {/* Agent Council Panel — skip in compact modes */}
-      {compactLevel === 'full' && (
+      {/* Agent Council Panel — skip only in xs/sm compact modes */}
+      {(compactLevel === 'full' || compactLevel === 'md') && (
         <AgentCouncilPanel stats={stats} />
       )}
 

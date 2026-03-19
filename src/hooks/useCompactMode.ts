@@ -30,9 +30,8 @@ export function useCompactMode(): UseCompactModeResult {
     if (!el) return
 
     const obs = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        setWidth(entry.contentRect.width)
-      }
+      const entry = entries[0]
+      if (entry) requestAnimationFrame(() => setWidth(entry.contentRect.width))
     })
 
     obs.observe(el)
