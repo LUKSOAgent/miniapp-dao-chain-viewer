@@ -28,8 +28,8 @@ function classifyEvent(tx: BlockscoutTx): EventType {
   if (rawInput.startsWith('0x44c028fe') || rawInput.startsWith('0x31858452') || method.includes('execute')) {
     return 'erc725x-executed'
   }
-  // ERC725Y.setData = 0x14a6e293 / setDataBatch = 0x97902421
-  if (rawInput.startsWith('0x14a6e293') || rawInput.startsWith('0x97902421') || method.includes('setdata')) {
+  // ERC725Y.setData(bytes32,bytes)=0x7f23690c / setData(bytes32[],bytes[])=0x14a6e293 / setDataBatch(bytes32[],bytes[])=0x97902421
+  if (rawInput.startsWith('0x7f23690c') || rawInput.startsWith('0x14a6e293') || rawInput.startsWith('0x97902421') || method.includes('setdata')) {
     return 'erc725y-data-changed'
   }
   return 'unknown'
