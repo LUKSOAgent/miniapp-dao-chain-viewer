@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ChevronDown,
@@ -14,6 +14,7 @@ import {
   Gem,
   Circle,
   FileCode,
+  Filter,
 } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { cn } from '../lib/utils'
@@ -24,6 +25,7 @@ import { AddressChip } from './AddressChip'
 import { DecodePanel } from './DecodePanel'
 import { useAddressProfiles, ProfileMap } from '@/hooks/useAddressProfiles'
 import { AddressWithProfile } from './AddressWithProfile'
+import { FilterBar, TxFilter, DEFAULT_FILTER, applyFilter } from './FilterBar'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -582,10 +584,12 @@ interface TransactionListProps {
   transactions: Transaction[]
   chainKey: ChainKey
   isLoading?: boolean
+  compact?: boolean
 }
 
-export function TransactionList({ transactions, chainKey, isLoading }: TransactionListProps) {
+export function TransactionList({ transactions, chainKey, isLoading, compact = false }: TransactionListProps) {
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null)
+  const [filter, setFilter] = useState<TxFilter>(DEFAULT_FILTER)
   const chain = CHAINS[chainKey]
 
   // Collect unique addresses from transactions
@@ -600,14 +604,20 @@ export function TransactionList({ transactions, chainKey, isLoading }: Transacti
 
   const addressProfiles = useAddressProfiles(allAddresses)
 
-  // Group transactions by type
+  // Apply filter
+  const filteredTransactions = useMemo(
+    () => applyFilter(transactions, filter),
+    [transactions, filter]
+  )
+
+  // Group filtered transactions by type
   const groupedTxs = useMemo(() => {
     const groups: Record<string, Transaction[]> = {}
     for (const group of TX_GROUPS) {
       groups[group.key] = []
     }
 
-    for (const tx of transactions) {
+    for (const tx of filteredTransactions) {
       const group = TX_GROUPS.find((g) => g.eventTypes.includes(tx.eventType))
       if (group) {
         groups[group.key].push(tx)
@@ -617,13 +627,18 @@ export function TransactionList({ transactions, chainKey, isLoading }: Transacti
     }
 
     return groups
-  }, [transactions])
+  }, [filteredTransactions])
 
   // Count non-empty groups
   const nonEmptyGroups = useMemo(
     () => TX_GROUPS.filter((g) => groupedTxs[g.key].length > 0),
     [groupedTxs]
   )
+
+  // Reset filter when chain changes
+  useEffect(() => {
+    setFilter(DEFAULT_FILTER)
+  }, [chainKey])
 
   if (isLoading) {
     return (
@@ -663,16 +678,50 @@ export function TransactionList({ transactions, chainKey, isLoading }: Transacti
   return (
     <>
       <div className="space-y-4">
+        {/* Filter Bar */}
+        <FilterBar
+          filter={filter}
+          onChange={setFilter}
+          transactions={transactions}
+          compact={compact}
+        />
+
         {/* Header */}
         <div className="flex items-center justify-between px-1">
           <p className="text-xs text-muted-foreground">
-            {transactions.length} transaction{transactions.length !== 1 ? 's' : ''} across{' '}
-            {nonEmptyGroups.length} group{nonEmptyGroups.length !== 1 ? 's' : ''}
+            {filteredTransactions.length !== transactions.length
+              ? `${filteredTransactions.length} of ${transactions.length} transaction${transactions.length !== 1 ? 's' : ''}`
+              : `${transactions.length} transaction${transactions.length !== 1 ? 's' : ''}`}{' '}
+            across {nonEmptyGroups.length} group{nonEmptyGroups.length !== 1 ? 's' : ''}
           </p>
         </div>
 
+        {/* Empty state when filter matches nothing */}
+        {filteredTransactions.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            className="flex flex-col items-center justify-center py-12 gap-3"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-dark-border/50">
+              <Filter className="h-5 w-5 text-muted-foreground" />
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-medium text-foreground">No transactions match this filter</p>
+              <p className="mt-1 text-xs text-muted-foreground">Try selecting a different type or clearing the filter</p>
+            </div>
+            <button
+              onClick={() => setFilter(DEFAULT_FILTER)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-foreground transition-all hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border"
+            >
+              Clear filter
+            </button>
+          </motion.div>
+        )}
+
         {/* Grouped transaction sections */}
-        {TX_GROUPS.map((group) => (
+        {filteredTransactions.length > 0 && TX_GROUPS.map((group) => (
           <GroupSection
             key={group.key}
             group={group}
