@@ -13,7 +13,7 @@ export const EVENT_TOPICS = {
   ERC725X_EXECUTED:
     '0x4810874456b8e6487bd861375cf6abd8e1c8bb4858c8d80ea279fdd920600ab',
   ERC725Y_DATA_CHANGED:
-    '0xece574603820d07bc9b91f2a932baadf4628aabcb8afba49776529c14a6104b',
+    '0xece574603820d07bc9b91f2a932baadf4628aabcb8afba49776529c14a6104b2',
   LSP7_TRANSFER:
     '0x3997e418d2cef0b3b0e907b1e39605c3f7d32dbd061e82ea5b4a770d46a160b',
   LSP8_TRANSFER:
@@ -45,7 +45,8 @@ export const KNOWN_SELECTORS: Record<string, string> = {
   '0x4c8a4e74': 'executeRelayCall(bytes,uint256,uint256,bytes)',
   '0x760d9bba': 'transfer(address,address,uint256,bool,bytes)',
   '0x7f23690c': 'setData(bytes32,bytes)',
-  '0x14a6e293': 'setDataBatch(bytes32[],bytes[])',
+  '0x14a6e293': 'setData(bytes32[],bytes[])',
+  '0x97902421': 'setDataBatch(bytes32[],bytes[])',
 }
 
 // ─── Types ──────────────────────────────────────────────────────────────────
