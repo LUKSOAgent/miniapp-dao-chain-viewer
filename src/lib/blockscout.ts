@@ -276,42 +276,144 @@ function buildUrl(chain: ChainKey, path: string, params?: Record<string, string 
   return `${base}?${qs.toString()}`
 }
 
+// ─── Paginated fetch helper ──────────────────────────────────────────────────
+
+/**
+ * Generic paginated Blockscout v2 fetch.
+ * Follows `next_page_params` until:
+ *   - no more pages,
+ *   - maxPages is reached, or
+ *   - the oldest item's timestamp is before cutoffDate.
+ *
+ * Returns a flat array of all items collected across pages.
+ */
+async function fetchPaginated<TItem extends { timestamp: string }>(
+  firstUrl: string,
+  buildNextUrl: (base: string, nextPageParams: NextPageParams) => string,
+  baseUrl: string,
+  maxPages: number = 5,
+  cutoffDate?: Date,
+): Promise<TItem[]> {
+  const allItems: TItem[] = []
+  let url: string | null = firstUrl
+  let pagesLoaded = 0
+
+  while (url !== null && pagesLoaded < maxPages) {
+    let page: { items: TItem[]; next_page_params: NextPageParams | null }
+    try {
+      page = await blockscoutFetch<{ items: TItem[]; next_page_params: NextPageParams | null }>(url)
+    } catch {
+      // Partial data is better than no data — stop paginating and return what we have
+      break
+    }
+    const items = page.items ?? []
+    pagesLoaded++
+
+    if (items.length === 0) break
+
+    // Collect items, stopping early if we hit data older than the cutoff
+    let reachedCutoff = false
+    if (cutoffDate) {
+      for (const item of items) {
+        allItems.push(item)
+        if (item.timestamp && new Date(item.timestamp) < cutoffDate) {
+          reachedCutoff = true
+          break
+        }
+      }
+    } else {
+      allItems.push(...items)
+    }
+
+    if (reachedCutoff || !page.next_page_params) break
+
+    // Build the next page URL by appending next_page_params as query string
+    url = buildNextUrl(baseUrl, page.next_page_params)
+  }
+
+  return allItems
+}
+
+/** Build a URL with next_page_params merged into query string */
+function buildNextPageUrl(base: string, nextPageParams: NextPageParams): string {
+  const qs = new URLSearchParams()
+  for (const [k, v] of Object.entries(nextPageParams)) {
+    if (v !== null && v !== undefined) qs.set(k, String(v))
+  }
+  return `${base}?${qs.toString()}`
+}
+
+/** Returns a Date 30 days ago at midnight UTC */
+function get30DayCutoff(): Date {
+  const d = new Date()
+  d.setUTCDate(d.getUTCDate() - 30)
+  d.setUTCHours(0, 0, 0, 0)
+  return d
+}
+
 // ─── Public fetch functions ─────────────────────────────────────────────────
 
 /**
  * Fetch paginated transactions for the tracked address.
+ * Follows next_page_params up to maxPages (default 5) or until data older
+ * than 30 days is reached, whichever comes first.
  */
 export async function fetchTransactions(
   chain: ChainKey,
   address: string = AGENT_ADDRESS,
+  maxPages: number = 5,
 ): Promise<BlockscoutTxResponse> {
-  // Blockscout v2 uses cursor pagination via `next_page_params`.
-  // The first page returns up to 50 items by default — no `limit` param
-  // (it returns HTTP 400 on some Blockscout v2 instances).
-  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}/transactions`)
-  return blockscoutFetch<BlockscoutTxResponse>(url)
+  const baseUrl = buildUrl(chain, `/addresses/${address.toLowerCase()}/transactions`)
+  const items = await fetchPaginated<BlockscoutTx>(
+    baseUrl,
+    buildNextPageUrl,
+    baseUrl,
+    maxPages,
+    get30DayCutoff(),
+  )
+  return { items, next_page_params: null }
 }
 
 /**
  * Fetch internal transactions for the tracked address.
+ * Follows next_page_params up to maxPages (default 5) or until data older
+ * than 30 days is reached, whichever comes first.
  */
 export async function fetchInternalTxs(
   chain: ChainKey,
   address: string = AGENT_ADDRESS,
+  maxPages: number = 5,
 ): Promise<BlockscoutInternalTxResponse> {
-  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}/internal-transactions`)
-  return blockscoutFetch<BlockscoutInternalTxResponse>(url)
+  const baseUrl = buildUrl(chain, `/addresses/${address.toLowerCase()}/internal-transactions`)
+  const items = await fetchPaginated<BlockscoutInternalTx>(
+    baseUrl,
+    buildNextPageUrl,
+    baseUrl,
+    maxPages,
+    get30DayCutoff(),
+  )
+  return { items, next_page_params: null }
 }
 
 /**
  * Fetch token transfers (LSP7 / LSP8 / ERC-20 / ERC-721 compatible).
+ * Follows next_page_params up to maxPages (default 5) or until data older
+ * than 30 days is reached, whichever comes first.
  */
 export async function fetchTokenTransfers(
   chain: ChainKey,
   address: string = AGENT_ADDRESS,
+  maxPages: number = 5,
 ): Promise<BlockscoutTokenTransferResponse> {
-  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}/token-transfers`)
-  return blockscoutFetch<BlockscoutTokenTransferResponse>(url)
+  const baseUrl = buildUrl(chain, `/addresses/${address.toLowerCase()}/token-transfers`)
+  const items = await fetchPaginated<BlockscoutTokenTransfer>(
+    baseUrl,
+    buildNextPageUrl,
+    baseUrl,
+    maxPages,
+    get30DayCutoff(),
+  )
+  return { items, next_page_params: null }
 }
 
 /**
