@@ -21,6 +21,7 @@ import { cn } from '../lib/utils'
 import { CHAINS } from '../lib/constants'
 import type { ChainKey, Transaction, EventType } from '../types'
 import { EventBadge } from './EventBadge'
+import { SkeletonRow } from './SkeletonCard'
 import { AddressChip } from './AddressChip'
 import { DecodePanel } from './DecodePanel'
 import { useAddressProfiles, ProfileMap } from '@/hooks/useAddressProfiles'
@@ -720,11 +721,10 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-16">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        <p className="mt-3 text-sm text-muted-foreground">
-          Loading {chain.name} transactions…
-        </p>
+      <div className="space-y-2">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <SkeletonRow key={i} />
+        ))}
       </div>
     )
   }

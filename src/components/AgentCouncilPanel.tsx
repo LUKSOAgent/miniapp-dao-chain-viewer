@@ -6,6 +6,7 @@ import { Users, ChevronLeft, ChevronRight } from 'lucide-react'
 import { AGENT_COUNCIL_MEMBERS, fetchUPProfile, fetchMemberActiveChains } from '../lib/agentCouncil'
 import type { UPProfile } from '../lib/agentCouncil'
 import { AgentCard } from './AgentCard'
+import { SkeletonCard } from './SkeletonCard'
 import { LiveIndicator } from './LiveIndicator'
 import type { ChainKey, ChainStats } from '../types'
 
@@ -29,9 +30,11 @@ const cardVariants = {
 
 interface AgentCouncilPanelProps {
   stats?: Record<ChainKey, ChainStats>
+  dataVersion?: number
+  lastUpdated?: Date | null
 }
 
-export function AgentCouncilPanel({ stats }: AgentCouncilPanelProps) {
+export function AgentCouncilPanel({ stats, dataVersion, lastUpdated }: AgentCouncilPanelProps) {
   const [profiles, setProfiles] = useState<Record<string, UPProfile | null>>({})
   const [loadingMap, setLoadingMap] = useState<Record<string, boolean>>({})
   const [memberChains, setMemberChains] = useState<Record<string, ChainKey[]>>({})
@@ -134,7 +137,7 @@ export function AgentCouncilPanel({ stats }: AgentCouncilPanelProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <LiveIndicator />
+          <LiveIndicator dataVersion={dataVersion} lastUpdated={lastUpdated} />
           {/* Mobile scroll arrows */}
           <div className="flex items-center gap-1 md:hidden">
             <button
@@ -206,7 +209,14 @@ export function AgentCouncilPanel({ stats }: AgentCouncilPanelProps) {
         </motion.div>
       </div>
 
-      {/* Desktop: grid layout */}
+      {/* Desktop: grid layout — show skeleton cards while profiles load on first render */}
+      {Object.keys(loadingMap).length > 0 && Object.values(loadingMap).every(Boolean) ? (
+        <div className="hidden md:grid grid-cols-3 gap-4 lg:grid-cols-4">
+          {AGENT_COUNCIL_MEMBERS.map((member) => (
+            <SkeletonCard key={member.name} rows={2} />
+          ))}
+        </div>
+      ) : (
       <motion.div
         className="hidden md:grid grid-cols-3 gap-4 lg:grid-cols-4"
         variants={containerVariants}
@@ -230,6 +240,7 @@ export function AgentCouncilPanel({ stats }: AgentCouncilPanelProps) {
           )
         })}
       </motion.div>
+      )}
     </section>
   )
 }

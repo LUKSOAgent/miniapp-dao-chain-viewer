@@ -1,16 +1,20 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Activity, Clock, TrendingUp, Zap } from 'lucide-react'
+import { Activity, TrendingUp, Zap } from 'lucide-react'
 import { CHAINS } from '../lib/constants'
 import type { ChainKey } from '../lib/constants'
 import type { ChainTxSummary } from '../hooks/useChainStats'
+import type { DailyActivity } from '../types'
+import { Sparkline } from './Sparkline'
+import { SkeletonCard } from './SkeletonCard'
 
 interface NetworkStatsProps {
   chainSummaries: ChainTxSummary[]
   totalLast24h: number
   grandTotal: number
   isLoading?: boolean
+  dailyActivity?: DailyActivity[]
 }
 
 function formatBalance(balanceWei: string | null, chain: ChainKey): string {
@@ -32,20 +36,10 @@ export function NetworkStats({
   totalLast24h,
   grandTotal,
   isLoading = false,
+  dailyActivity = [],
 }: NetworkStatsProps) {
   if (isLoading) {
-    return (
-      <div className="rounded-xl border border-gray-200 dark:border-[#1E1E2E] bg-white dark:bg-[#12121A] p-3">
-        <div className="flex gap-4 overflow-x-auto">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="flex-1 min-w-[140px]">
-              <div className="h-4 w-20 rounded bg-gray-200 dark:bg-white/10 animate-pulse mb-2" />
-              <div className="h-6 w-16 rounded bg-gray-200 dark:bg-white/10 animate-pulse" />
-            </div>
-          ))}
-        </div>
-      </div>
-    )
+    return <SkeletonCard rows={2} className="rounded-xl" />
   }
 
   return (
@@ -104,12 +98,25 @@ export function NetworkStats({
               <div className="space-y-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-[10px] text-gray-400 dark:text-white/25">Transactions</span>
-                  <span
-                    className="text-sm font-bold tabular-nums"
-                    style={{ color: chain.color }}
-                  >
-                    {summary.totalTransactions.toLocaleString()}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {/* Sparkline inline next to tx count */}
+                    {dailyActivity.length >= 2 && (
+                      <Sparkline
+                        data={dailyActivity}
+                        chain={summary.chain}
+                        color={chain.color}
+                        width={60}
+                        height={20}
+                        className="opacity-80"
+                      />
+                    )}
+                    <span
+                      className="text-sm font-bold tabular-nums"
+                      style={{ color: chain.color }}
+                    >
+                      {summary.totalTransactions.toLocaleString()}
+                    </span>
+                  </div>
                 </div>
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-[10px] text-gray-400 dark:text-white/25">24h</span>

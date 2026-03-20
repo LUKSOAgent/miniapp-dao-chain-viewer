@@ -321,9 +321,7 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
     refresh()
     const interval = setInterval(refresh, 60_000) // auto-refresh every minute
     return () => clearInterval(interval)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  // refresh is stable (useCallback with []); trackedAddress is read via ref inside it
-  }, [trackedAddress])
+  }, [trackedAddress, refresh])
 
   return { transactions, stats, balances, dailyActivity, lastUpdated, isLoading, error, refresh, dataVersion }
 }

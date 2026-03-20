@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Users, ChevronDown, ChevronUp } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { cn } from '../lib/utils'
+import { SkeletonRow } from './SkeletonCard'
 import { CHAINS } from '../lib/constants'
 import type { ChainKey } from '../lib/constants'
 import type { Transaction } from '../types'
@@ -190,8 +191,14 @@ export function CounterpartyPanel({
             style={{ overflow: 'hidden' }}
           >
             <div className={cn('border-t border-gray-100 dark:border-dark-border', compact ? 'max-h-52 overflow-y-auto' : 'max-h-72 overflow-y-auto')}>
-              {counterparties.length === 0 ? (
-                <EmptyState isLoading={isLoading} />
+              {counterparties.length === 0 && isLoading ? (
+                <div className="p-3 space-y-2">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <SkeletonRow key={i} />
+                  ))}
+                </div>
+              ) : counterparties.length === 0 ? (
+                <EmptyState isLoading={false} />
               ) : (
                 <div className="divide-y divide-gray-50 dark:divide-dark-border/50">
                   {counterparties.map((info) => (

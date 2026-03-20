@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { Suspense } from 'react'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/components/ThemeProvider'
@@ -57,6 +58,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <body className={`${inter.className} noise-overlay`}>
+        <Suspense fallback={null}>
         <ThemeProvider>
           {/* Ambient background orbs */}
           <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
@@ -106,6 +108,7 @@ export default function RootLayout({
           </div>
           </ErrorBoundary>
         </ThemeProvider>
+        </Suspense>
         <Analytics />
         <SpeedInsights />
       </body>
