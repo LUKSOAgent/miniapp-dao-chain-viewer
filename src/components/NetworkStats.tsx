@@ -71,8 +71,8 @@ export function NetworkStats({
         </div>
       </div>
 
-      {/* Per-chain stats strip */}
-      <div className="flex divide-x divide-gray-100 dark:divide-[#1E1E2E]">
+      {/* Per-chain stats strip — overflow hidden to prevent sparkline bleed */}
+      <div className="flex divide-x divide-gray-100 dark:divide-[#1E1E2E] overflow-hidden">
         {chainSummaries.map((summary, i) => {
           const chain = CHAINS[summary.chain]
           return (
@@ -81,7 +81,7 @@ export function NetworkStats({
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.3, delay: i * 0.1 }}
-              className="flex-1 min-w-0 px-4 py-3 group hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors"
+              className="flex-1 min-w-0 overflow-hidden px-3 py-3 group hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors"
             >
               {/* Chain name with colored dot */}
               <div className="flex items-center gap-1.5 mb-1.5">
@@ -96,44 +96,46 @@ export function NetworkStats({
 
               {/* Stats grid */}
               <div className="space-y-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[10px] text-gray-400 dark:text-white/25">Transactions</span>
-                  <div className="flex items-center gap-1.5">
-                    {/* Sparkline inline next to tx count */}
+                <div className="flex items-center justify-between gap-1 overflow-hidden">
+                  <span className="text-[10px] text-gray-400 dark:text-white/25 shrink-0">Transactions</span>
+                  {/* Sparkline + count — constrained to not overflow */}
+                  <div className="flex items-center gap-1 min-w-0 overflow-hidden">
                     {dailyActivity.length >= 2 && (
-                      <Sparkline
-                        data={dailyActivity}
-                        chain={summary.chain}
-                        color={chain.color}
-                        width={60}
-                        height={20}
-                        className="opacity-80"
-                      />
+                      <div className="shrink-0 overflow-hidden" style={{ width: 60, height: 20 }}>
+                        <Sparkline
+                          data={dailyActivity}
+                          chain={summary.chain}
+                          color={chain.color}
+                          width={60}
+                          height={20}
+                          className="opacity-80"
+                        />
+                      </div>
                     )}
                     <span
-                      className="text-sm font-bold tabular-nums"
+                      className="text-sm font-bold tabular-nums shrink-0"
                       style={{ color: chain.color }}
                     >
                       {summary.totalTransactions.toLocaleString()}
                     </span>
                   </div>
                 </div>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[10px] text-gray-400 dark:text-white/25">24h</span>
+                <div className="flex items-baseline justify-between gap-1">
+                  <span className="text-[10px] text-gray-400 dark:text-white/25 shrink-0">24h</span>
                   <span className="text-xs font-medium text-gray-600 dark:text-white/60 tabular-nums">
                     {summary.last24hTransactions}
                   </span>
                 </div>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[10px] text-gray-400 dark:text-white/25">Transfers</span>
+                <div className="flex items-baseline justify-between gap-1">
+                  <span className="text-[10px] text-gray-400 dark:text-white/25 shrink-0">Transfers</span>
                   <span className="text-xs font-medium text-gray-600 dark:text-white/60 tabular-nums">
                     {summary.totalTokenTransfers.toLocaleString()}
                   </span>
                 </div>
                 {summary.balance && (
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[10px] text-gray-400 dark:text-white/25">Balance</span>
-                    <span className="text-[11px] font-mono font-medium text-gray-600 dark:text-white/60 truncate max-w-[100px]">
+                  <div className="flex items-baseline justify-between gap-1">
+                    <span className="text-[10px] text-gray-400 dark:text-white/25 shrink-0">Balance</span>
+                    <span className="text-[11px] font-mono font-medium text-gray-600 dark:text-white/60 truncate max-w-[90px]">
                       {formatBalance(summary.balance, summary.chain)}
                     </span>
                   </div>
