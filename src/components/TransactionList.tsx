@@ -28,6 +28,9 @@ import { useAddressProfiles, ProfileMap } from '@/hooks/useAddressProfiles'
 import { AddressWithProfile } from './AddressWithProfile'
 import { FilterBar, TxFilter, DEFAULT_FILTER, applyFilter } from './FilterBar'
 import { TransactionSearch, applyTextSearch } from './TransactionSearch'
+import { useMethodLabels } from '../hooks/useMethodLabels'
+import { useTokenPrices } from '../hooks/useTokenPrices'
+import { extractSelector, getDisplayName } from '../lib/methodResolver'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -51,6 +54,26 @@ function formatValue(value: string): string {
   if (whole === 0n && frac === 0n) return '0'
   if (whole === 0n) return `0.${fracStr}`
   return `${whole.toLocaleString()}.${fracStr}`
+}
+
+/** Convert a wei string to a floating-point number for USD math */
+function weiToFloat(value: string): number {
+  if (!value || value === '0') return 0
+  try {
+    const num = BigInt(value)
+    if (num === 0n) return 0
+    const whole = Number(num / 10n ** 18n)
+    const frac = Number(num % 10n ** 18n) / 1e18
+    return whole + frac
+  } catch {
+    return 0
+  }
+}
+
+/** Format USD value with 2 decimal places */
+function formatUsd(usd: number): string {
+  if (usd < 0.01) return '< $0.01'
+  return `$${usd.toFixed(2)}`
 }
 
 function formatTokenAmount(amount: string | null, decimals: string | null): string | null {
@@ -242,6 +265,31 @@ function CopyHashButton({ hash }: { hash: string }) {
   )
 }
 
+// ── Method Badge ─────────────────────────────────────────────────────────────
+
+interface MethodBadgeProps {
+  tx: Transaction
+  methodLabels: Map<string, string>
+}
+
+function MethodBadge({ tx, methodLabels }: MethodBadgeProps) {
+  const selector = extractSelector(tx.raw_input) ?? extractSelector(tx.method)
+  if (!selector) return null
+
+  const fullSig = methodLabels.get(selector)
+  const displayName = fullSig ? getDisplayName(fullSig) : selector
+  const tooltip = fullSig ?? selector
+
+  return (
+    <span
+      title={tooltip}
+      className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-medium text-violet-700 dark:bg-violet-900/30 dark:text-violet-300 cursor-default"
+    >
+      {displayName}
+    </span>
+  )
+}
+
 // ── Page size ────────────────────────────────────────────────────────────────
 const PAGE_SIZE = 5
 
@@ -253,9 +301,11 @@ interface TxRowProps {
   index: number
   onSelect: (tx: Transaction) => void
   addressProfiles?: ProfileMap
+  methodLabels: Map<string, string>
+  nativePrice: number
 }
 
-function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRowProps) {
+function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, methodLabels, nativePrice }: TxRowProps) {
   const [expanded, setExpanded] = useState(false)
   const effectiveChainKey = (tx.chainKey ?? chainKey) as ChainKey
   const chain = CHAINS[effectiveChainKey]
@@ -268,6 +318,12 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
     : tx.timestamp === null ? 'pending' : 'Unknown time'
   const fullDate = hasValidDate ? format(txDate!, 'yyyy-MM-dd HH:mm:ss') : tx.timestamp === null ? 'Pending' : 'Unknown time'
   const displayValue = formatValue(tx.value)
+
+  // USD value for native transfers
+  const isNativeTransfer = !tx.tokenTransfer && tx.value && tx.value !== '0'
+  const usdValue = isNativeTransfer && nativePrice > 0
+    ? formatUsd(weiToFloat(tx.value) * nativePrice)
+    : null
 
   return (
     <motion.div
@@ -333,9 +389,10 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
           )}
         </div>
 
-        {/* Method / Event badge + token transfer amount */}
+        {/* Method / Event badge + method label + token transfer amount */}
         <div className="hidden flex-shrink-0 items-center gap-1.5 sm:flex">
           <EventBadge eventType={tx.eventType} />
+          <MethodBadge tx={tx} methodLabels={methodLabels} />
           {tx.tokenTransfer && (() => {
             const formattedAmount = formatTokenAmount(tx.tokenTransfer.amount, tx.tokenTransfer.decimals)
             if (!formattedAmount) return null
@@ -347,10 +404,13 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
           })()}
         </div>
 
-        {/* Value */}
+        {/* Value + USD */}
         {displayValue !== '0' && !tx.tokenTransfer && (
-          <span className="hidden flex-shrink-0 font-mono text-xs text-foreground/70 md:block">
+          <span className="hidden flex-shrink-0 items-center gap-1 font-mono text-xs text-foreground/70 md:flex">
             {displayValue}
+            {usdValue && (
+              <span className="text-muted-foreground/60">({usdValue})</span>
+            )}
           </span>
         )}
 
@@ -432,10 +492,15 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
                   </div>
                 </div>
 
-                {/* Value */}
+                {/* Value + USD */}
                 <div>
                   <span className="font-medium text-muted-foreground">Value</span>
-                  <p className="mt-0.5 font-mono text-foreground">{displayValue}</p>
+                  <p className="mt-0.5 font-mono text-foreground">
+                    {displayValue}
+                    {usdValue && (
+                      <span className="ml-1.5 text-muted-foreground/70">({usdValue})</span>
+                    )}
+                  </p>
                 </div>
 
                 {/* Status */}
@@ -462,7 +527,10 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles }: TxRo
                 {tx.method && (
                   <div>
                     <span className="font-medium text-muted-foreground">Method</span>
-                    <p className="mt-0.5 font-mono text-foreground">{tx.method}</p>
+                    <div className="mt-0.5 flex items-center gap-2">
+                      <p className="font-mono text-foreground">{tx.method}</p>
+                      <MethodBadge tx={tx} methodLabels={methodLabels} />
+                    </div>
                   </div>
                 )}
 
@@ -548,9 +616,11 @@ interface GroupSectionProps {
   onSelectTx: (tx: Transaction) => void
   defaultOpen?: boolean
   addressProfiles?: ProfileMap
+  methodLabels: Map<string, string>
+  nativePrice: number
 }
 
-function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen = true, addressProfiles }: GroupSectionProps) {
+function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen = true, addressProfiles, methodLabels, nativePrice }: GroupSectionProps) {
   const [open, setOpen] = useState(defaultOpen)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const Icon = group.icon
@@ -613,6 +683,8 @@ function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen =
                     index={i}
                     onSelect={onSelectTx}
                     addressProfiles={addressProfiles}
+                    methodLabels={methodLabels}
+                    nativePrice={nativePrice}
                   />
                 ))}
               </AnimatePresence>
@@ -676,6 +748,21 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
   }, [transactions])
 
   const addressProfiles = useAddressProfiles(allAddresses)
+
+  // Resolve method labels for all transactions
+  const methodLabels = useMethodLabels(transactions)
+
+  // Fetch token prices for USD display
+  const { prices } = useTokenPrices()
+
+  // Determine native token price for this chain
+  const nativePrice = useMemo(() => {
+    if (!prices) return 0
+    const symbol = chain.nativeSymbol
+    if (symbol === 'LYX') return prices.LYX
+    if (symbol === 'ETH') return prices.ETH
+    return 0
+  }, [prices, chain.nativeSymbol])
 
   // Apply type filter first, then text search
   const filterFiltered = useMemo(
@@ -821,6 +908,8 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
             onSelectTx={setSelectedTx}
             defaultOpen={groupedTxs[group.key].length > 0 && groupedTxs[group.key].length <= 50}
             addressProfiles={addressProfiles}
+            methodLabels={methodLabels}
+            nativePrice={nativePrice}
           />
         ))}
       </div>
