@@ -25,18 +25,18 @@ export function applyTextSearch(transactions: Transaction[], query: string): Tra
     if (tx.method && tx.method.toLowerCase().includes(q)) return true
 
     // From / To addresses
-    if (tx.from.toLowerCase().includes(q)) return true
+    if ((tx.from ?? '').toLowerCase().includes(q)) return true
     if (tx.to && tx.to.toLowerCase().includes(q)) return true
 
     // Event type label
-    if (tx.eventType.toLowerCase().includes(q)) return true
+    if ((tx.eventType ?? '').toLowerCase().includes(q)) return true
 
     // Token symbol / name
     if (tx.tokenTransfer?.tokenSymbol?.toLowerCase().includes(q)) return true
     if (tx.tokenTransfer?.tokenName?.toLowerCase().includes(q)) return true
 
     // Decoded method call
-    if (tx.decodedData?.methodCall.toLowerCase().includes(q)) return true
+    if (tx.decodedData?.methodCall?.toLowerCase().includes(q)) return true
 
     return false
   })

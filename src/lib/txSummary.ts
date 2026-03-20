@@ -252,7 +252,7 @@ export function generateTxSummary(
       const params = tx.decodedData.parameters
       for (const param of params) {
         if (param.name === 'dataKey' || param.name === 'dataKeys') {
-          const keyValue = param.value.toLowerCase()
+          const keyValue = typeof param.value === 'string' ? param.value.toLowerCase() : String(param.value ?? '').toLowerCase()
           for (const { prefix, label } of DATA_KEY_LABELS) {
             if (keyValue.includes(prefix.toLowerCase())) {
               return { text: label }

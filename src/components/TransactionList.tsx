@@ -402,8 +402,8 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
           <div className="flex min-w-0 items-center gap-1 flex-shrink-0">
             <AddressWithProfile
               address={tx.from}
-              profile={addressProfiles?.get(tx.from.toLowerCase())}
-              reputation={reputationMap?.get(tx.from.toLowerCase())}
+              profile={addressProfiles?.get(tx.from?.toLowerCase() ?? '')}
+              reputation={reputationMap?.get(tx.from?.toLowerCase() ?? '')}
               explorerBase={chain.explorerUrl}
             />
             <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground" />
@@ -480,8 +480,8 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
                   <div className="mt-0.5">
                     <AddressWithProfile
                       address={tx.from}
-                      profile={addressProfiles?.get(tx.from.toLowerCase())}
-                      reputation={reputationMap?.get(tx.from.toLowerCase())}
+                      profile={addressProfiles?.get(tx.from?.toLowerCase() ?? '')}
+                      reputation={reputationMap?.get(tx.from?.toLowerCase() ?? '')}
                       explorerBase={chain.explorerUrl}
                     />
                   </div>
