@@ -25,6 +25,7 @@ import { SkeletonRow } from './SkeletonCard'
 import { AddressChip } from './AddressChip'
 import { DecodePanel } from './DecodePanel'
 import { useAddressProfiles, ProfileMap } from '@/hooks/useAddressProfiles'
+import { useAddressReputation, ReputationMap } from '@/hooks/useAddressReputation'
 import { AddressWithProfile } from './AddressWithProfile'
 import { FilterBar, TxFilter, DEFAULT_FILTER, applyFilter } from './FilterBar'
 import { TransactionSearch, applyTextSearch } from './TransactionSearch'
@@ -301,15 +302,21 @@ interface TxRowProps {
   index: number
   onSelect: (tx: Transaction) => void
   addressProfiles?: ProfileMap
+  reputationMap?: ReputationMap
   methodLabels: Map<string, string>
   nativePrice: number
 }
 
-function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, methodLabels, nativePrice }: TxRowProps) {
+function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputationMap, methodLabels, nativePrice }: TxRowProps) {
   const [expanded, setExpanded] = useState(false)
   const effectiveChainKey = (tx.chainKey ?? chainKey) as ChainKey
   const chain = CHAINS[effectiveChainKey]
   const txUrl = `${chain.explorerUrl}/tx/${tx.hash}`
+
+  // UP-to-UP: highlight rows where both from and to have resolved UP profiles
+  const fromProfile = addressProfiles?.get(tx.from?.toLowerCase())
+  const toProfile = tx.to ? addressProfiles?.get(tx.to.toLowerCase()) : undefined
+  const isUpToUp = !!(fromProfile?.name && toProfile?.name)
 
   const txDate = tx.timestamp ? new Date(tx.timestamp) : null
   const hasValidDate = txDate !== null && !Number.isNaN(txDate.getTime())
@@ -338,7 +345,8 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, method
           'group flex w-full items-center gap-2 rounded-lg border px-3 py-3 text-left transition-all sm:gap-3 sm:px-4',
           'border-gray-100 bg-white hover:border-gray-200 hover:bg-gray-50 hover:shadow-sm',
           'dark:border-dark-border/50 dark:bg-dark-card/50 dark:hover:border-dark-border dark:hover:bg-dark-card dark:hover:shadow-md dark:hover:shadow-white/[0.02]',
-          expanded && 'border-gray-200 bg-gray-50 dark:border-dark-border dark:bg-dark-card'
+          expanded && 'border-gray-200 bg-gray-50 dark:border-dark-border dark:bg-dark-card',
+          isUpToUp && 'border-l-2 border-l-[#FE005B] bg-pink-50/30 dark:bg-pink-950/10 dark:border-l-[#FE005B]'
         )}
       >
         {/* Chain badge (shown in "All Chains" unified view) */}
@@ -349,6 +357,17 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, method
             title={CHAINS[tx.chainKey].name}
           >
             {CHAINS[tx.chainKey].name.slice(0, 3)}
+          </span>
+        )}
+
+        {/* UP↔UP badge */}
+        {isUpToUp && (
+          <span
+            className="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold leading-none flex-shrink-0"
+            style={{ backgroundColor: '#FE005B', color: '#fff' }}
+            title="Both addresses have Universal Profiles"
+          >
+            UP↔UP
           </span>
         )}
 
@@ -375,6 +394,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, method
           <AddressWithProfile
             address={tx.from}
             profile={addressProfiles?.get(tx.from.toLowerCase())}
+            reputation={reputationMap?.get(tx.from.toLowerCase())}
             explorerBase={chain.explorerUrl}
           />
           <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground" />
@@ -382,6 +402,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, method
             <AddressWithProfile
               address={tx.to}
               profile={addressProfiles?.get(tx.to.toLowerCase())}
+              reputation={reputationMap?.get(tx.to.toLowerCase())}
               explorerBase={chain.explorerUrl}
             />
           ) : (
@@ -471,6 +492,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, method
                     <AddressWithProfile
                       address={tx.from}
                       profile={addressProfiles?.get(tx.from.toLowerCase())}
+                      reputation={reputationMap?.get(tx.from.toLowerCase())}
                       explorerBase={chain.explorerUrl}
                     />
                   </div>
@@ -484,6 +506,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, method
                       <AddressWithProfile
                         address={tx.to}
                         profile={addressProfiles?.get(tx.to.toLowerCase())}
+                        reputation={reputationMap?.get(tx.to.toLowerCase())}
                         explorerBase={chain.explorerUrl}
                       />
                     ) : (
@@ -616,11 +639,12 @@ interface GroupSectionProps {
   onSelectTx: (tx: Transaction) => void
   defaultOpen?: boolean
   addressProfiles?: ProfileMap
+  reputationMap?: ReputationMap
   methodLabels: Map<string, string>
   nativePrice: number
 }
 
-function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen = true, addressProfiles, methodLabels, nativePrice }: GroupSectionProps) {
+function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen = true, addressProfiles, reputationMap, methodLabels, nativePrice }: GroupSectionProps) {
   const [open, setOpen] = useState(defaultOpen)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const Icon = group.icon
@@ -683,6 +707,7 @@ function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen =
                     index={i}
                     onSelect={onSelectTx}
                     addressProfiles={addressProfiles}
+                    reputationMap={reputationMap}
                     methodLabels={methodLabels}
                     nativePrice={nativePrice}
                   />
@@ -748,6 +773,7 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
   }, [transactions])
 
   const addressProfiles = useAddressProfiles(allAddresses)
+  const reputationMap = useAddressReputation(allAddresses)
 
   // Resolve method labels for all transactions
   const methodLabels = useMethodLabels(transactions)
@@ -908,6 +934,7 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
             onSelectTx={setSelectedTx}
             defaultOpen={groupedTxs[group.key].length > 0 && groupedTxs[group.key].length <= 50}
             addressProfiles={addressProfiles}
+            reputationMap={reputationMap}
             methodLabels={methodLabels}
             nativePrice={nativePrice}
           />

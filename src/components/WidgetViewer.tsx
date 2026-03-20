@@ -26,6 +26,7 @@ import { LiveIndicator } from './LiveIndicator'
 import { useAddressWatchlist } from '../hooks/useAddressWatchlist'
 import { postToParent, subscribeToGridMessages } from '../lib/postMessage'
 import { useTheme } from './ThemeProvider'
+import { readHashState, writeHashState } from '../lib/hashState'
 
 function WidgetHeader({ trackedAddress, isXs }: { trackedAddress: string; isXs: boolean }) {
   const [profile, setProfile] = useState<UPProfile | null>(null)
@@ -175,8 +176,10 @@ interface WidgetViewerProps {
 }
 
 export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>('lukso')
-  const [trackedAddress, setTrackedAddress] = useState<string>(initialAddress || AGENT_COUNCIL_ADDRESS)
+  // Restore state from URL hash (hash takes priority over ?address= query param)
+  const initialHash = typeof window !== 'undefined' ? readHashState() : {}
+  const [activeTab, setActiveTab] = useState<TabKey>((initialHash.tab as TabKey) || 'lukso')
+  const [trackedAddress, setTrackedAddress] = useState<string>(initialHash.address || initialAddress || AGENT_COUNCIL_ADDRESS)
   const { compactLevel, isCompact, isXs, containerRef } = useCompactMode()
   const changeSourceRef = useRef<'init' | 'user' | 'message'>('init')
   const firstAddressRenderRef = useRef(true)
@@ -224,6 +227,11 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
       postToParent({ type: 'NEW_TX', chain: event.chain, hash: event.hash, count: event.count })
     }
   }, [newTransactions])
+
+  // Sync current view state to URL hash
+  useEffect(() => {
+    writeHashState({ address: trackedAddress, tab: activeTab })
+  }, [trackedAddress, activeTab])
 
   const handleAddressChange = useCallback((address: string) => {
     updateTrackedAddress(address, 'user')
