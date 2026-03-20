@@ -122,7 +122,7 @@ interface TxGroup {
 const TX_GROUPS: TxGroup[] = [
   {
     key: 'executed',
-    label: 'ERC725X Executed',
+    label: 'Actions',
     icon: Zap,
     color: 'text-orange-400',
     gradient: 'from-orange-500/10 to-amber-500/5',
@@ -130,7 +130,7 @@ const TX_GROUPS: TxGroup[] = [
   },
   {
     key: 'data-changed',
-    label: 'ERC725Y DataChanged',
+    label: 'Profile Updates',
     icon: Database,
     color: 'text-blue-400',
     gradient: 'from-blue-500/10 to-cyan-500/5',
@@ -146,7 +146,7 @@ const TX_GROUPS: TxGroup[] = [
   },
   {
     key: 'contract-creation',
-    label: 'Contract Deployments',
+    label: 'Deployed Contracts',
     icon: FileCode,
     color: 'text-pink-400',
     gradient: 'from-pink-500/10 to-rose-500/5',
@@ -154,7 +154,7 @@ const TX_GROUPS: TxGroup[] = [
   },
   {
     key: 'regular',
-    label: 'Regular Transactions',
+    label: 'Other Activity',
     icon: Circle,
     color: 'text-gray-400',
     gradient: 'from-gray-500/10 to-gray-400/5',
@@ -338,8 +338,8 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
 
   // Generate human-readable summary
   const summary = useMemo(
-    () => generateTxSummary(tx, trackedAddress, chain.nativeSymbol, addressProfiles),
-    [tx, trackedAddress, chain.nativeSymbol, addressProfiles]
+    () => generateTxSummary(tx, trackedAddress, chain.nativeSymbol, addressProfiles, chain.name),
+    [tx, trackedAddress, chain.nativeSymbol, addressProfiles, chain.name]
   )
 
   return (
@@ -887,7 +887,7 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
         >
-          The Agent Council hasn&apos;t transacted on {chain.name} yet
+          No transactions found on {chain.name}
         </motion.p>
       </div>
     )
