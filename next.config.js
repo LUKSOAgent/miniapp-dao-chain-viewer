@@ -50,6 +50,17 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Cache widget page at the CDN edge: serve stale for up to 5 minutes
+        // while revalidating in the background (stale-while-revalidate).
+        source: '/widget',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 's-maxage=60, stale-while-revalidate=300',
+          },
+        ],
+      },
+      {
         source: '/(.*)',
         headers: [
           {
