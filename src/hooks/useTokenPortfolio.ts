@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChainKey } from '../lib/constants'
 import { fetchTokenBalances, type BlockscoutTokenBalance } from '../lib/blockscout'
+import { fetchEnvioTokenMetaBatch } from '../lib/envioTokenMetadata'
 
 export interface TokenEntry {
   chain: ChainKey
@@ -69,6 +70,32 @@ function normalizeEntry(chain: ChainKey, item: BlockscoutTokenBalance): TokenEnt
   }
 }
 
+/**
+ * Enrich LUKSO token entries with LSP4 metadata from Envio.
+ * Replaces Blockscout name/symbol/icon with Envio data when available.
+ */
+async function enrichWithEnvioMetadata(tokens: TokenEntry[]): Promise<TokenEntry[]> {
+  const luksoTokens = tokens.filter((t) => t.chain === 'lukso' && t.address)
+  if (luksoTokens.length === 0) return tokens
+
+  const addresses = luksoTokens.map((t) => t.address)
+  const metaMap = await fetchEnvioTokenMetaBatch(addresses)
+
+  return tokens.map((token) => {
+    if (token.chain !== 'lukso') return token
+
+    const meta = metaMap.get(token.address.toLowerCase())
+    if (!meta) return token
+
+    return {
+      ...token,
+      name: meta.name || token.name,
+      symbol: meta.symbol || token.symbol,
+      iconUrl: meta.iconUrl || token.iconUrl,
+    }
+  })
+}
+
 export interface UseTokenPortfolioReturn {
   tokens: TokenEntry[]
   isLoading: boolean
@@ -109,14 +136,19 @@ export function useTokenPortfolio(trackedAddress?: string): UseTokenPortfolioRet
         }
       }
 
+      // Enrich LUKSO tokens with Envio LSP4 metadata
+      const enriched = await enrichWithEnvioMetadata(all)
+
+      if (ctrl.signal.aborted) return
+
       // Sort: alphabetically by symbol, then chain
-      all.sort((a, b) => {
+      enriched.sort((a, b) => {
         const sym = a.symbol.localeCompare(b.symbol)
         if (sym !== 0) return sym
         return a.chain.localeCompare(b.chain)
       })
 
-      setTokens(all)
+      setTokens(enriched)
     } catch (err) {
       if (!ctrl.signal.aborted) {
         setError(err instanceof Error ? err.message : String(err))
