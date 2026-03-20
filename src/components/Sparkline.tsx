@@ -75,7 +75,7 @@ export function Sparkline({
       height={height}
       className={className}
       style={{ maxWidth: '100%', display: 'block', overflow: 'hidden', flexShrink: 0 }}
-      aria-label="7-day transaction trend"
+      aria-label="30-day transaction trend"
     >
       <defs>
         <linearGradient id={`spark-fill-${chain}`} x1="0" y1="0" x2="0" y2="1">
