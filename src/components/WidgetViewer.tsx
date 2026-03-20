@@ -290,9 +290,9 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
         <AnimatePresence mode="wait">
           <motion.div key={activeTab} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }}>
             {activeTab === 'all' ? (
-              <TransactionList transactions={allChainTransactions} chainKey="lukso" isLoading={isLoading && allChainTransactions.length === 0} compact={isCompact} />
+              <TransactionList transactions={allChainTransactions} chainKey="lukso" isLoading={isLoading && allChainTransactions.length === 0} compact={isCompact} trackedAddress={trackedAddress} />
             ) : (
-              <TransactionList transactions={transactions[activeTab]} chainKey={activeTab} isLoading={isLoading && transactions[activeTab].length === 0} compact={isCompact} />
+              <TransactionList transactions={transactions[activeTab]} chainKey={activeTab} isLoading={isLoading && transactions[activeTab].length === 0} compact={isCompact} trackedAddress={trackedAddress} />
             )}
           </motion.div>
         </AnimatePresence>

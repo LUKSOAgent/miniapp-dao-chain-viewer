@@ -27,13 +27,13 @@ interface FilterOption {
 }
 
 const FILTER_OPTIONS: FilterOption[] = [
-  { key: 'all',                 label: 'All',         shortLabel: 'All',      color: 'text-foreground',   dotColor: '#888' },
-  { key: 'lsp7-transfer',      label: 'LSP7',        shortLabel: 'LSP7',     color: 'text-emerald-500',  dotColor: '#10b981' },
-  { key: 'lsp8-transfer',      label: 'LSP8',        shortLabel: 'LSP8',     color: 'text-green-400',    dotColor: '#4ade80' },
-  { key: 'erc725x-executed',   label: 'ERC725X',     shortLabel: '725X',     color: 'text-orange-400',   dotColor: '#fb923c' },
-  { key: 'erc725y-data-changed', label: 'DataChanged', shortLabel: 'Data',   color: 'text-blue-400',     dotColor: '#60a5fa' },
-  { key: 'contract-creation',  label: 'Deployments', shortLabel: 'Deploy',   color: 'text-pink-400',     dotColor: '#f472b6' },
-  { key: 'unknown',            label: 'Regular',     shortLabel: 'Regular',  color: 'text-gray-400',     dotColor: '#9ca3af' },
+  { key: 'all',                 label: 'All',              shortLabel: 'All',       color: 'text-foreground',   dotColor: '#888' },
+  { key: 'lsp7-transfer',      label: 'Token Transfers',  shortLabel: 'Tokens',    color: 'text-emerald-500',  dotColor: '#10b981' },
+  { key: 'lsp8-transfer',      label: 'NFT Transfers',    shortLabel: 'NFTs',      color: 'text-green-400',    dotColor: '#4ade80' },
+  { key: 'erc725x-executed',   label: 'Actions',          shortLabel: 'Actions',   color: 'text-orange-400',   dotColor: '#fb923c' },
+  { key: 'erc725y-data-changed', label: 'Profile Updates', shortLabel: 'Profile',  color: 'text-blue-400',     dotColor: '#60a5fa' },
+  { key: 'contract-creation',  label: 'New Contracts',    shortLabel: 'Contracts',  color: 'text-pink-400',     dotColor: '#f472b6' },
+  { key: 'unknown',            label: 'Transfers',        shortLabel: 'Transfers', color: 'text-gray-400',     dotColor: '#9ca3af' },
 ]
 
 // ── Count helper ─────────────────────────────────────────────────────────────

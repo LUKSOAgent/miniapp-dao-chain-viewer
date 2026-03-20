@@ -17,7 +17,7 @@ const EVENT_CONFIG: Record<
   }
 > = {
   'erc725x-executed': {
-    label: 'Executed',
+    label: 'Action',
     icon: Zap,
     color: 'text-orange-300',
     gradient: 'bg-gradient-to-r from-orange-500/20 via-amber-500/15 to-red-500/10',
@@ -26,7 +26,7 @@ const EVENT_CONFIG: Record<
     glowColor: 'shadow-orange-500/10',
   },
   'erc725y-data-changed': {
-    label: 'DataChanged',
+    label: 'Profile Update',
     icon: Database,
     color: 'text-blue-300',
     gradient: 'bg-gradient-to-r from-blue-500/20 via-cyan-500/15 to-indigo-500/10',
@@ -35,7 +35,7 @@ const EVENT_CONFIG: Record<
     glowColor: 'shadow-blue-500/10',
   },
   'lsp7-transfer': {
-    label: 'LSP7 Transfer',
+    label: 'Token Transfer',
     icon: ArrowRight,
     color: 'text-emerald-300',
     gradient: 'bg-gradient-to-r from-emerald-500/20 via-green-500/15 to-teal-500/10',
@@ -44,7 +44,7 @@ const EVENT_CONFIG: Record<
     glowColor: 'shadow-emerald-500/10',
   },
   'lsp8-transfer': {
-    label: 'LSP8 Transfer',
+    label: 'NFT Transfer',
     icon: Gem,
     color: 'text-purple-300',
     gradient: 'bg-gradient-to-r from-purple-500/20 via-violet-500/15 to-fuchsia-500/10',
@@ -53,7 +53,7 @@ const EVENT_CONFIG: Record<
     glowColor: 'shadow-purple-500/10',
   },
   'contract-creation': {
-    label: 'Contract Deploy',
+    label: 'New Contract',
     icon: FileCode,
     color: 'text-pink-300',
     gradient: 'bg-gradient-to-r from-pink-500/20 via-rose-500/15 to-red-500/10',
@@ -62,7 +62,7 @@ const EVENT_CONFIG: Record<
     glowColor: 'shadow-pink-500/10',
   },
   unknown: {
-    label: 'Transaction',
+    label: 'Transfer',
     icon: Circle,
     color: 'text-gray-400',
     gradient: 'bg-gradient-to-r from-gray-500/15 via-gray-400/10 to-gray-500/5',
@@ -87,6 +87,7 @@ export function EventBadge({ eventType, className, iconOnly = false }: EventBadg
       <span
         className={cn(
           'inline-flex h-8 w-8 items-center justify-center rounded-lg border shadow-sm',
+          'sm:h-8 sm:w-8',
           config.gradient,
           config.gradientBorder,
           config.glowColor,
