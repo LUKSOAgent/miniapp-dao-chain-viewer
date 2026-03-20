@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { Wallet } from 'lucide-react'
 import { CHAINS } from '../lib/constants'
 import type { ChainKey } from '../types'
+import { useTokenPrices } from '../hooks/useTokenPrices'
 
 function formatBalance(weiValue: string | null | undefined): string | null {
   // Return null to signal "no data" — caller decides how to display it
@@ -29,6 +30,25 @@ function formatBalance(weiValue: string | null | undefined): string | null {
   return `${whole.toLocaleString()}.${fracStr}`
 }
 
+/** Convert wei string to float for USD math */
+function weiToFloat(weiValue: string): number {
+  try {
+    const num = BigInt(weiValue)
+    if (num === 0n) return 0
+    const whole = Number(num / 10n ** 18n)
+    const frac = Number(num % 10n ** 18n) / 1e18
+    return whole + frac
+  } catch {
+    return 0
+  }
+}
+
+function formatUsd(usd: number): string {
+  if (usd === 0) return ''
+  if (usd < 0.01) return '< $0.01'
+  return `$${usd.toFixed(2)}`
+}
+
 interface BalanceStripProps {
   balances: Record<ChainKey, string | null | undefined>
   isLoading?: boolean
@@ -36,6 +56,7 @@ interface BalanceStripProps {
 
 export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
   const hasAnyBalance = Object.values(balances).some((b) => b != null)
+  const { prices } = useTokenPrices()
 
   if (!hasAnyBalance && !isLoading) return null
 
@@ -54,6 +75,15 @@ export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
           const raw = balances[key]
           const formatted = formatBalance(raw)
 
+          // Calculate USD value if prices available
+          let usdStr = ''
+          if (prices && raw && raw !== '0') {
+            const nativeSymbol = chain.nativeSymbol
+            const price = nativeSymbol === 'LYX' ? prices.LYX : prices.ETH
+            const usd = weiToFloat(raw) * price
+            usdStr = formatUsd(usd)
+          }
+
           return (
             <span key={key} className="flex items-center gap-1 whitespace-nowrap">
               {i > 0 && (
@@ -71,9 +101,16 @@ export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
               ) : formatted === null ? (
                 <span className="font-mono font-semibold text-muted-foreground/50">—</span>
               ) : (
-                <span className="font-mono font-semibold text-foreground">
-                  {formatted} {chain.nativeSymbol}
-                </span>
+                <>
+                  <span className="font-mono font-semibold text-foreground">
+                    {formatted} {chain.nativeSymbol}
+                  </span>
+                  {usdStr && (
+                    <span className="text-muted-foreground/60">
+                      ({usdStr})
+                    </span>
+                  )}
+                </>
               )}
             </span>
           )
