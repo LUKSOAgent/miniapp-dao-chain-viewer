@@ -202,25 +202,57 @@ export interface ChainData {
 
 const DEFAULT_TIMEOUT_MS = 15_000
 
-// ─── Module-level fetch cache (60-second TTL) ────────────────────────────────
+// ─── Module-level fetch cache (60s TTL, bounded LRU, promise dedup) ──────────
+
+const CACHE_TTL = 60_000
+const MAX_CACHE_ENTRIES = 200
 
 const fetchCache = new Map<string, { data: unknown; ts: number }>()
-const CACHE_TTL = 60_000
+const inflightCache = new Map<string, Promise<unknown>>()
+
+/** Evict oldest entries when cache exceeds MAX_CACHE_ENTRIES */
+function evictIfNeeded(): void {
+  if (fetchCache.size <= MAX_CACHE_ENTRIES) return
+  const toRemove = fetchCache.size - MAX_CACHE_ENTRIES
+  let removed = 0
+  for (const key of fetchCache.keys()) {
+    if (removed >= toRemove) break
+    fetchCache.delete(key)
+    removed++
+  }
+}
 
 async function cachedFetch(url: string, signal?: AbortSignal): Promise<unknown> {
+  // 1. Return cached data if fresh
   const cached = fetchCache.get(url)
   if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data
-  const res = await fetch(url, {
-    headers: { Accept: 'application/json' },
-    signal,
-    next: { revalidate: 30 }, // Next.js ISR hint
-  } as RequestInit)
-  if (!res.ok) {
-    throw new Error(`Blockscout ${res.status}: ${res.statusText} — ${url}`)
+
+  // 2. Deduplicate in-flight requests (prevents stampede)
+  const inflight = inflightCache.get(url)
+  if (inflight) return inflight
+
+  // 3. Fetch, cache the promise, then cache the result
+  const promise = (async () => {
+    const res = await fetch(url, {
+      headers: { Accept: 'application/json' },
+      signal,
+      next: { revalidate: 30 }, // Next.js ISR hint
+    } as RequestInit)
+    if (!res.ok) {
+      throw new Error(`Blockscout ${res.status}: ${res.statusText} — ${url}`)
+    }
+    return res.json()
+  })()
+
+  inflightCache.set(url, promise)
+  try {
+    const data = await promise
+    fetchCache.set(url, { data, ts: Date.now() })
+    evictIfNeeded()
+    return data
+  } finally {
+    inflightCache.delete(url)
   }
-  const data = await res.json()
-  fetchCache.set(url, { data, ts: Date.now() })
-  return data
 }
 
 async function blockscoutFetch<T>(url: string): Promise<T> {
