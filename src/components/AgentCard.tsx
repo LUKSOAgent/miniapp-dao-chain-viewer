@@ -6,6 +6,7 @@ import { CHAINS } from '../lib/constants'
 import type { ChainKey } from '../lib/constants'
 import type { AgentMember, UPProfile } from '../lib/agentCouncil'
 import { LiveIndicator } from './LiveIndicator'
+import { ChainIcon } from './ChainIcon'
 
 interface AgentCardProps {
   member: AgentMember
@@ -147,14 +148,15 @@ export function AgentCard({
                 return (
                   <span
                     key={chainKey}
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                    className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5"
                     style={{
                       backgroundColor: `${c.color}22`,
-                      color: c.color,
                       border: `1px solid ${c.color}44`,
                     }}
+                    title={c.name}
+                    aria-label={c.name}
                   >
-                    {c.name}
+                    <ChainIcon chainKey={chainKey} size={14} />
                   </span>
                 )
               })}

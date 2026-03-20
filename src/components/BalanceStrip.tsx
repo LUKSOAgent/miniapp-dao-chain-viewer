@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion'
 import { Wallet } from 'lucide-react'
 import { CHAINS } from '../lib/constants'
+import { ChainIcon } from './ChainIcon'
 import type { ChainKey } from '../types'
 import { useTokenPrices } from '../hooks/useTokenPrices'
 
@@ -89,14 +90,7 @@ export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
               {i > 0 && (
                 <span className="text-muted-foreground/40 mx-1">|</span>
               )}
-              <span
-                className="inline-block h-2 w-2 rounded-full shrink-0"
-                style={{ backgroundColor: chain.color }}
-              />
-              <span className="font-medium text-muted-foreground">
-                <span className="hidden sm:inline">{chain.name}:</span>
-                <span className="sm:hidden">{chain.shortLabel}:</span>
-              </span>
+              <ChainIcon chainKey={key} size={14} className="shrink-0" />
               {isLoading && formatted === null ? (
                 <span className="text-muted-foreground/50">…</span>
               ) : formatted === null ? (

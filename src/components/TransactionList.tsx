@@ -34,6 +34,7 @@ import { useMethodLabels } from '../hooks/useMethodLabels'
 import { useTokenPrices } from '../hooks/useTokenPrices'
 import { extractSelector, getDisplayName } from '../lib/methodResolver'
 import { generateTxSummary } from '../lib/txSummary'
+import { ChainIcon } from './ChainIcon'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -362,12 +363,8 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
       >
         {/* Chain badge (shown in "All Chains" unified view) */}
         {tx.chainKey && (
-          <span
-            className="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold uppercase leading-none text-white flex-shrink-0"
-            style={{ backgroundColor: CHAINS[tx.chainKey].color }}
-            title={CHAINS[tx.chainKey].name}
-          >
-            {CHAINS[tx.chainKey].name.slice(0, 3)}
+          <span className="inline-flex h-5 w-5 items-center justify-center flex-shrink-0" title={CHAINS[tx.chainKey].name}>
+            <ChainIcon chainKey={tx.chainKey} size={18} />
           </span>
         )}
 

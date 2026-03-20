@@ -6,6 +6,7 @@ import { Coins, ChevronDown, ChevronUp } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { SkeletonRow } from './SkeletonCard'
 import { CHAINS } from '../lib/constants'
+import { ChainIcon } from './ChainIcon'
 import type { TokenEntry } from '../hooks/useTokenPortfolio'
 
 interface TokenPortfolioProps {
@@ -19,10 +20,12 @@ function ChainBadge({ chain }: { chain: 'lukso' | 'ethereum' | 'base' }) {
   const c = CHAINS[chain]
   return (
     <span
-      className="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
-      style={{ backgroundColor: c.bgColor, color: c.color, border: `1px solid ${c.color}33` }}
+      className="inline-flex items-center rounded p-0.5"
+      style={{ backgroundColor: c.bgColor, border: `1px solid ${c.color}33` }}
+      title={c.name}
+      aria-label={c.name}
     >
-      {c.name}
+      <ChainIcon chainKey={chain} size={14} />
     </span>
   )
 }
