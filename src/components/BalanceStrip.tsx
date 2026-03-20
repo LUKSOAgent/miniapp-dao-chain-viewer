@@ -62,14 +62,14 @@ export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
 
   return (
     <motion.div
-      className="flex items-center gap-2 overflow-x-auto rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card/50"
+      className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card/50"
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
       <Wallet className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
 
-      <div className="flex items-center gap-1 text-xs">
+      <div className="flex flex-wrap items-center gap-1 text-xs min-w-0">
         {(['lukso', 'ethereum', 'base'] as const).map((key, i) => {
           const chain = CHAINS[key]
           const raw = balances[key]
@@ -94,7 +94,8 @@ export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
                 style={{ backgroundColor: chain.color }}
               />
               <span className="font-medium text-muted-foreground">
-                {chain.name}:
+                <span className="hidden sm:inline">{chain.name}:</span>
+                <span className="sm:hidden">{chain.name.slice(0, 1)}:</span>
               </span>
               {isLoading && formatted === null ? (
                 <span className="text-muted-foreground/50">…</span>
