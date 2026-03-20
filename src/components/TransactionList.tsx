@@ -975,6 +975,7 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
         transaction={selectedTx}
         chainKey={chainKey}
         onClose={() => setSelectedTx(null)}
+        trackedAddress={trackedAddress}
       />
     </>
   )

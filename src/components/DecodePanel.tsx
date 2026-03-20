@@ -7,6 +7,7 @@ import { cn } from '../lib/utils'
 import { CHAINS } from '../lib/constants'
 import type { ChainKey, Transaction } from '../types'
 import { EventBadge } from './EventBadge'
+import { generateTxSummary } from '../lib/txSummary'
 import { useAddressProfiles } from '@/hooks/useAddressProfiles'
 import { AddressWithProfile } from './AddressWithProfile'
 
@@ -145,9 +146,10 @@ interface DecodePanelProps {
   transaction: Transaction | null
   chainKey: ChainKey
   onClose: () => void
+  trackedAddress: string
 }
 
-export function DecodePanel({ transaction, chainKey, onClose }: DecodePanelProps) {
+export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: DecodePanelProps) {
   const chain = CHAINS[chainKey]
   const explorerUrl = `${chain.explorerUrl}/tx/${transaction?.hash ?? ''}`
 
@@ -159,6 +161,11 @@ export function DecodePanel({ transaction, chainKey, onClose }: DecodePanelProps
     return addrs
   }, [transaction?.from, transaction?.to])
   const addressProfiles = useAddressProfiles(addresses)
+
+  const summary = useMemo(
+    () => transaction ? generateTxSummary(transaction, trackedAddress, chain.nativeSymbol, addressProfiles) : null,
+    [transaction, trackedAddress, chain.nativeSymbol, addressProfiles]
+  )
 
   return (
     <AnimatePresence>
@@ -203,6 +210,23 @@ export function DecodePanel({ transaction, chainKey, onClose }: DecodePanelProps
             {/* Scrollable content */}
             <div className="flex-1 overflow-y-auto p-4">
               <div className="space-y-4">
+                {/* Summary heading */}
+                {summary && (
+                  <div className="mb-3 pb-3 border-b border-gray-200 dark:border-dark-border">
+                    <div className="flex items-center gap-2">
+                      <EventBadge eventType={transaction!.eventType} iconOnly />
+                      <h3 className="text-lg font-semibold text-foreground">
+                        {summary.text}
+                      </h3>
+                    </div>
+                    {summary.secondary && (
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {summary.secondary}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {/* Event badge + hash */}
                 <div className="space-y-2">
                   <EventBadge eventType={transaction.eventType} />
