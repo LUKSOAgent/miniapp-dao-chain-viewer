@@ -202,21 +202,33 @@ export interface ChainData {
 
 const DEFAULT_TIMEOUT_MS = 15_000
 
+// ─── Module-level fetch cache (60-second TTL) ────────────────────────────────
+
+const fetchCache = new Map<string, { data: unknown; ts: number }>()
+const CACHE_TTL = 60_000
+
+async function cachedFetch(url: string, signal?: AbortSignal): Promise<unknown> {
+  const cached = fetchCache.get(url)
+  if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data
+  const res = await fetch(url, {
+    headers: { Accept: 'application/json' },
+    signal,
+    next: { revalidate: 30 }, // Next.js ISR hint
+  } as RequestInit)
+  if (!res.ok) {
+    throw new Error(`Blockscout ${res.status}: ${res.statusText} — ${url}`)
+  }
+  const data = await res.json()
+  fetchCache.set(url, { data, ts: Date.now() })
+  return data
+}
+
 async function blockscoutFetch<T>(url: string): Promise<T> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS)
 
   try {
-    const res = await fetch(url, {
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-      next: { revalidate: 30 }, // Next.js ISR hint
-    } as RequestInit)
-
-    if (!res.ok) {
-      throw new Error(`Blockscout ${res.status}: ${res.statusText} — ${url}`)
-    }
-    return (await res.json()) as T
+    return (await cachedFetch(url, controller.signal)) as T
   } finally {
     clearTimeout(timer)
   }

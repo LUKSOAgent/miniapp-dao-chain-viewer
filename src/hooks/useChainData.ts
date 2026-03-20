@@ -118,6 +118,45 @@ function is24hOld(timestamp: string): boolean {
   return now - txTime <= 24 * 60 * 60 * 1000
 }
 
+// ─── localStorage stale-while-revalidate helpers ──────────────────────────────
+
+const LS_CACHE_TTL = 5 * 60 * 1000 // 5 minutes
+
+interface CachedChainState {
+  transactions: Record<ChainKey, Transaction[]>
+  stats: Record<ChainKey, ChainStats>
+  balances: Record<ChainKey, string | null>
+  dailyActivity: DailyActivity[]
+  ts: number
+}
+
+function lsKey(address?: string): string {
+  return `chain-data-${address ?? 'default'}`
+}
+
+function loadFromStorage(address?: string): CachedChainState | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = localStorage.getItem(lsKey(address))
+    if (!raw) return null
+    const parsed: CachedChainState = JSON.parse(raw)
+    if (Date.now() - parsed.ts > LS_CACHE_TTL) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function saveToStorage(address: string | undefined, state: Omit<CachedChainState, 'ts'>): void {
+  if (typeof window === 'undefined') return
+  try {
+    const entry: CachedChainState = { ...state, ts: Date.now() }
+    localStorage.setItem(lsKey(address), JSON.stringify(entry))
+  } catch {
+    // Quota exceeded or private browsing — silently ignore
+  }
+}
+
 function buildDailyActivity(data: AllChainsData): DailyActivity[] {
   const days: DailyActivity[] = []
   for (let i = 29; i >= 0; i--) {
@@ -213,6 +252,18 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
 
   const trackedAddressRef = useRef(trackedAddress)
   useEffect(() => { trackedAddressRef.current = trackedAddress }, [trackedAddress])
+
+  // ── localStorage SWR: prime state from cache on address change ───────────
+  useEffect(() => {
+    const cached = loadFromStorage(trackedAddress)
+    if (!cached) return
+    setTransactions(cached.transactions)
+    setStats(cached.stats)
+    setBalances(cached.balances)
+    setDailyActivity(cached.dailyActivity)
+    // Mark as pre-loaded so we don't flash empty state; isLoading stays true
+    // until the background fetch completes.
+  }, [trackedAddress])
 
   const refresh = useCallback(async () => {
     if (fetching.current) return
@@ -317,15 +368,25 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
         newBalances[chainKey] = chainData.address?.coin_balance ?? chainData.address?.balance ?? null
       }
 
+      const newDailyActivity = buildDailyActivity(data)
+
       transactionsRef.current = newTx
       setTransactions(newTx)
       setStats(newStats)
       setBalances(newBalances)
-      setDailyActivity(buildDailyActivity(data))
+      setDailyActivity(newDailyActivity)
       setLastUpdated(new Date())
       setNewTransactions(hasLoadedRef.current ? detectedNewTransactions : [])
       hasLoadedRef.current = true
       setDataVersion((v) => v + 1)
+
+      // Persist fresh data to localStorage for instant render on next mount
+      saveToStorage(trackedAddressRef.current, {
+        transactions: newTx,
+        stats: newStats,
+        balances: newBalances,
+        dailyActivity: newDailyActivity,
+      })
     } catch (err) {
       if (currentGen === fetchGeneration.current) {
         setError(err instanceof Error ? err.message : String(err))
