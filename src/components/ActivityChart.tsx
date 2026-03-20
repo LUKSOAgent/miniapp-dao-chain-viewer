@@ -97,16 +97,17 @@ function CustomTooltip({
 
 // ── Custom Legend ───────────────────────────────────────────────────────────
 
-function CustomLegend({ payload }: { payload?: Array<{ value: string; color: string; dataKey?: string }> }) {
+function CustomLegend({ payload }: { payload?: Array<{ value?: unknown; color: string; dataKey?: string }> }) {
   if (!payload) return null
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-5 pt-3">
-      {payload.map((entry) => {
-        const chainKey = (entry.dataKey ?? entry.value.toLowerCase()) as keyof typeof CHAINS
+      {payload.map((entry, index) => {
+        const valueLabel = typeof entry.value === 'string' ? entry.value : ''
+        const chainKey = (entry.dataKey ?? valueLabel.toLowerCase()) as keyof typeof CHAINS
         const chain = CHAINS[chainKey]
         return (
-          <div key={entry.value} className="flex items-center gap-2">
+          <div key={`${entry.dataKey ?? valueLabel ?? 'legend'}-${index}`} className="flex items-center gap-2">
             <span
               className="inline-block h-2.5 w-2.5 rounded-full"
               style={{
@@ -115,7 +116,7 @@ function CustomLegend({ payload }: { payload?: Array<{ value: string; color: str
               }}
             />
             <span className="text-xs font-medium text-muted-foreground">
-              {chain?.name ?? entry.value}
+              {chain?.name ?? valueLabel ?? 'Unknown'}
             </span>
           </div>
         )
