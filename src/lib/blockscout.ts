@@ -266,6 +266,65 @@ async function blockscoutFetch<T>(url: string): Promise<T> {
   }
 }
 
+
+// ─── Pagination helper ───────────────────────────────────────────────────────
+
+const MAX_PAGES = 10
+const DEFAULT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
+
+/**
+ * Fetch all pages of a Blockscout v2 paginated endpoint within a time window.
+ *
+ * Stops when:
+ * - There are no more pages (next_page_params is null)
+ * - The oldest item on the current page is older than maxAgeMs
+ * - We've fetched MAX_PAGES pages (safety cap, 500 items max at 50/page)
+ *
+ * @param baseUrl  - Full URL for page 1 (no page params)
+ * @param maxAgeMs - Maximum age of items to include (default: 30 days)
+ */
+async function paginatedFetch<T extends { timestamp: string }>(
+  baseUrl: string,
+  maxAgeMs: number = DEFAULT_MAX_AGE_MS,
+): Promise<T[]> {
+  const cutoff = Date.now() - maxAgeMs
+  const allItems: T[] = []
+  let url = baseUrl
+  let page = 0
+
+  while (page < MAX_PAGES) {
+    const res = await blockscoutFetch<{ items: T[]; next_page_params: Record<string, unknown> | null }>(url)
+    page++
+
+    const items: T[] = res.items ?? []
+    if (items.length === 0) break
+
+    // Find oldest item on this page
+    const oldestTs = items.reduce((min, item) => {
+      const t = item.timestamp ? new Date(item.timestamp).getTime() : Infinity
+      return t < min ? t : min
+    }, Infinity)
+
+    // Include all items from this page that are within the window
+    for (const item of items) {
+      const t = item.timestamp ? new Date(item.timestamp).getTime() : 0
+      if (t >= cutoff) allItems.push(item)
+    }
+
+    // Stop if there are no more pages or we've gone past the cutoff
+    if (!res.next_page_params || oldestTs < cutoff) break
+
+    // Build the next page URL by appending next_page_params as query string
+    const qs = new URLSearchParams()
+    for (const [k, v] of Object.entries(res.next_page_params)) {
+      qs.set(k, String(v))
+    }
+    url = `${baseUrl}?${qs.toString()}`
+  }
+
+  return allItems
+}
+
 function buildUrl(chain: ChainKey, path: string, params?: Record<string, string | number>): string {
   const base = `${ENDPOINTS[chain]}${path}`
   if (!params) return base
@@ -286,10 +345,10 @@ export async function fetchTransactions(
   address: string = AGENT_ADDRESS,
 ): Promise<BlockscoutTxResponse> {
   // Blockscout v2 uses cursor pagination via `next_page_params`.
-  // The first page returns up to 50 items by default — no `limit` param
-  // (it returns HTTP 400 on some Blockscout v2 instances).
-  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}/transactions`)
-  return blockscoutFetch<BlockscoutTxResponse>(url)
+  // We fetch up to 10 pages (500 items) stopping when items are older than 30 days.
+  const baseUrl = buildUrl(chain, `/addresses/${address.toLowerCase()}/transactions`)
+  const items = await paginatedFetch<BlockscoutTx>(baseUrl)
+  return { items, next_page_params: null }
 }
 
 /**
@@ -299,8 +358,10 @@ export async function fetchInternalTxs(
   chain: ChainKey,
   address: string = AGENT_ADDRESS,
 ): Promise<BlockscoutInternalTxResponse> {
-  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}/internal-transactions`)
-  return blockscoutFetch<BlockscoutInternalTxResponse>(url)
+  // Paginate to cover the full 30-day activity window
+  const baseUrl = buildUrl(chain, `/addresses/${address.toLowerCase()}/internal-transactions`)
+  const items = await paginatedFetch<BlockscoutInternalTx>(baseUrl)
+  return { items, next_page_params: null }
 }
 
 /**
@@ -310,8 +371,10 @@ export async function fetchTokenTransfers(
   chain: ChainKey,
   address: string = AGENT_ADDRESS,
 ): Promise<BlockscoutTokenTransferResponse> {
-  const url = buildUrl(chain, `/addresses/${address.toLowerCase()}/token-transfers`)
-  return blockscoutFetch<BlockscoutTokenTransferResponse>(url)
+  // Paginate to cover the full 30-day activity window
+  const baseUrl = buildUrl(chain, `/addresses/${address.toLowerCase()}/token-transfers`)
+  const items = await paginatedFetch<BlockscoutTokenTransfer>(baseUrl)
+  return { items, next_page_params: null }
 }
 
 /**
