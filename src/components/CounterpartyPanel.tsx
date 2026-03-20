@@ -69,22 +69,39 @@ function deriveCounterparties(
     .slice(0, limit)
 }
 
+const CHAIN_ORDER: ChainKey[] = ['lukso', 'ethereum', 'base']
+
 function ChainDots({ chains }: { chains: Set<ChainKey> }) {
+  const activeChains = CHAIN_ORDER.filter((k) => chains.has(k))
   return (
     <span className="inline-flex items-center gap-0.5">
-      {(['lukso', 'ethereum', 'base'] as ChainKey[]).map((key) =>
-        chains.has(key) ? (
-          <span
-            key={key}
-            className="inline-block h-1.5 w-1.5 rounded-full"
-            style={{ backgroundColor: CHAINS[key].color }}
-            title={CHAINS[key].name}
-          />
-        ) : (
-          <span key={key} className="inline-block h-1.5 w-1.5 rounded-full bg-gray-200 dark:bg-gray-700" />
-        )
-      )}
+      {activeChains.map((key) => (
+        <span
+          key={key}
+          className="inline-flex items-center rounded px-1 py-px text-[8px] font-bold leading-none text-white"
+          style={{ backgroundColor: CHAINS[key].color }}
+          title={CHAINS[key].name}
+        >
+          {CHAINS[key].name.slice(0, 3).toUpperCase()}
+        </span>
+      ))}
     </span>
+  )
+}
+
+function ChainLegend() {
+  return (
+    <div className="flex items-center justify-center gap-3 border-t border-gray-100 px-3 py-1.5 dark:border-dark-border/50">
+      {CHAIN_ORDER.map((key) => (
+        <span key={key} className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+          <span
+            className="inline-block h-2 w-2 rounded-full"
+            style={{ backgroundColor: CHAINS[key].color }}
+          />
+          {CHAINS[key].name}
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -214,6 +231,7 @@ export function CounterpartyPanel({
           </motion.div>
         )}
       </AnimatePresence>
+      <ChainLegend />
     </div>
   )
 }
