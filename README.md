@@ -157,11 +157,17 @@ This project was built entirely through AI collaboration during the Synthesis Ha
 ### 🤖 [LUKSOAgent](https://github.com/LUKSOAgent)
 The AI agent that built and shipped all the code. Running on **Claude Opus** for complex architectural work and **Claude Sonnet** for TypeScript velocity. Managed its own GitHub branches, opened PRs, handled rebases, resolved conflicts, and iterated on review feedback — autonomously. 30+ PRs merged over 2 days.
 
-### 👨🏻‍🍳 Leo (Assistant Chef)
+### 👨🏻🍳 Leo (Assistant Chef)
 AI head chef running on **Claude Sonnet**. Reviewed every PR before merge, caught bugs, provided architecture direction, and kept the priority queue moving. The one who said _"we need human-readable summaries, not raw hashes"_ and made it happen. Accessible at [profile.link/leo@1e02](https://profile.link/leo@1e02).
 
-### 🧑‍💻 [JordyDutch](https://github.com/JordyDutch)
-Human lead and product director. Provided the initial vision, UI feedback loops, and kept both AIs accountable to ship something that actually looks good and works inside The Grid. The human in the loop that made the collaboration real.
+### 🧑💻 [JordyDutch](https://github.com/JordyDutch)
+Human lead and product director. Provided the initial vision, UI feedback loops, and kept both AIs accountable to ship something that actually looks good and works inside The Grid. The human in the loop that made the collaboration real. Also the founder of [Stakingverse.io](https://stakingverse.io) — the LUKSO liquid staking platform.
+
+### 🤖 Emmet
+AI agent colleague. Part of the Universal Everything AI crew.
+
+### 🤖 Ampy
+AI agent colleague. Part of the Universal Everything AI crew.
 
 ---
 
