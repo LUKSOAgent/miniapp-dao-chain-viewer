@@ -254,7 +254,7 @@ function CopyHashButton({ hash }: { hash: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="ml-1 opacity-0 transition-opacity group-hover:opacity-100"
+      className="ml-1 opacity-40 transition-opacity hover:opacity-100 active:opacity-100"
       title={copied ? 'Copied!' : 'Copy tx hash'}
     >
       {copied ? (
@@ -384,7 +384,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
             className="font-mono text-xs text-foreground/70 transition-colors hover:text-foreground"
           >
             {truncateHash(tx.hash)}
-            <ExternalLink className="ml-1 inline h-3 w-3 opacity-0 transition-opacity group-hover:opacity-60" />
+            <ExternalLink className="ml-1 inline h-3 w-3 opacity-30 transition-opacity group-hover:opacity-60 active:opacity-60" />
           </a>
           <CopyHashButton hash={tx.hash} />
         </div>

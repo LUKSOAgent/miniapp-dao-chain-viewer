@@ -43,7 +43,7 @@ export function AddressWithProfile({ address, profile, reputation, explorerBase,
           className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center text-[9px] font-bold text-white ring-1 ring-white/20"
           style={{ background: `hsl(${Math.abs(address.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % 360}, 60%, 45%)` }}
         >
-          {displayName.slice(0, 2).toUpperCase()}
+          {address.slice(-4).toUpperCase()}
         </div>
       )}
       <span className="truncate text-sm font-mono group-hover:text-white/90 transition-colors">
