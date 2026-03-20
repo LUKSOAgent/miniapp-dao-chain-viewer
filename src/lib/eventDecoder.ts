@@ -116,16 +116,6 @@ export interface DecodedEvent {
   raw: RawLog
 }
 
-export interface DisplayEvent {
-  txHash: string
-  blockNumber: number
-  logIndex: number
-  address: string
-  eventName: string
-  summary: string
-  details: Record<string, string>
-}
-
 // ─── ABI helpers (minimal, no ethers dependency) ────────────────────────────
 
 function stripHexPrefix(hex: string): string {
@@ -286,96 +276,4 @@ export function decodeMethodSelector(selector: string): string {
     ? selector.toLowerCase()
     : '0x' + selector.toLowerCase()
   return KNOWN_SELECTORS[normalized] ?? `unknown(${normalized})`
-}
-
-/**
- * Shorten an address for display: 0x1234…abcd
- */
-function shortAddr(addr: string): string {
-  if (!addr || addr.length < 12) return addr
-  return addr.slice(0, 6) + '…' + addr.slice(-4)
-}
-
-/**
- * Format a decoded event into a UI-friendly shape.
- */
-export function formatEventForDisplay(decoded: DecodedEvent): DisplayEvent {
-  const { event } = decoded
-  const base = {
-    txHash: decoded.txHash,
-    blockNumber: decoded.blockNumber,
-    logIndex: decoded.logIndex,
-    address: decoded.address,
-  }
-
-  switch (event.name) {
-    case 'ERC725X_EXECUTED': {
-      const selectorLabel = event.selectorName ?? event.selector
-      return {
-        ...base,
-        eventName: 'ERC725X Executed',
-        summary: `${event.operationName} → ${shortAddr(event.target)} (${selectorLabel})`,
-        details: {
-          'Operation': event.operationName,
-          'Target': event.target,
-          'Value (wei)': event.value,
-          'Selector': event.selector,
-          'Method': event.selectorName ?? 'unknown',
-        },
-      }
-    }
-
-    case 'ERC725Y_DATA_CHANGED':
-      return {
-        ...base,
-        eventName: 'ERC725Y DataChanged',
-        summary: `Data key ${shortAddr(event.dataKey)} updated`,
-        details: {
-          'Data Key': event.dataKey,
-          'Data Value': event.dataValue.length > 130
-            ? event.dataValue.slice(0, 130) + '…'
-            : event.dataValue,
-        },
-      }
-
-    case 'LSP7_TRANSFER':
-      return {
-        ...base,
-        eventName: 'LSP7 Transfer',
-        summary: `${shortAddr(event.from)} → ${shortAddr(event.to)} (${event.amount})`,
-        details: {
-          'Operator': event.operator,
-          'From': event.from,
-          'To': event.to,
-          'Amount': event.amount,
-          'Force': String(event.force),
-        },
-      }
-
-    case 'LSP8_TRANSFER':
-      return {
-        ...base,
-        eventName: 'LSP8 Transfer',
-        summary: `NFT ${shortAddr(event.tokenId)} ${shortAddr(event.from)} → ${shortAddr(event.to)}`,
-        details: {
-          'Operator': event.operator,
-          'From': event.from,
-          'To': event.to,
-          'Token ID': event.tokenId,
-          'Force': String(event.force),
-        },
-      }
-
-    case 'UNKNOWN':
-    default:
-      return {
-        ...base,
-        eventName: 'Unknown Event',
-        summary: `topic0: ${event.topic0 ? shortAddr(event.topic0) : 'none'}`,
-        details: {
-          'Topic0': event.topic0 ?? '',
-          'Data': event.data.length > 130 ? event.data.slice(0, 130) + '…' : event.data,
-        },
-      }
-  }
 }

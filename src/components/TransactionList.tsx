@@ -32,6 +32,7 @@ import { TransactionSearch, applyTextSearch } from './TransactionSearch'
 import { useMethodLabels } from '../hooks/useMethodLabels'
 import { useTokenPrices } from '../hooks/useTokenPrices'
 import { extractSelector, getDisplayName } from '../lib/methodResolver'
+import { generateTxSummary } from '../lib/txSummary'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -305,9 +306,10 @@ interface TxRowProps {
   reputationMap?: ReputationMap
   methodLabels: Map<string, string>
   nativePrice: number
+  trackedAddress: string
 }
 
-function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputationMap, methodLabels, nativePrice }: TxRowProps) {
+function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputationMap, methodLabels, nativePrice, trackedAddress }: TxRowProps) {
   const [expanded, setExpanded] = useState(false)
   const effectiveChainKey = (tx.chainKey ?? chainKey) as ChainKey
   const chain = CHAINS[effectiveChainKey]
@@ -332,13 +334,19 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
     ? formatUsd(weiToFloat(tx.value) * nativePrice)
     : null
 
+  // Generate human-readable summary
+  const summary = useMemo(
+    () => generateTxSummary(tx, trackedAddress, chain.nativeSymbol, addressProfiles),
+    [tx, trackedAddress, chain.nativeSymbol, addressProfiles]
+  )
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: Math.min(index * 0.03, 0.3) }}
     >
-      {/* Main row */}
+      {/* Main row — summary-first layout */}
       <button
         onClick={() => setExpanded(!expanded)}
         className={cn(
@@ -352,7 +360,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
         {/* Chain badge (shown in "All Chains" unified view) */}
         {tx.chainKey && (
           <span
-            className="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold uppercase leading-none text-white"
+            className="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold uppercase leading-none text-white flex-shrink-0"
             style={{ backgroundColor: CHAINS[tx.chainKey].color }}
             title={CHAINS[tx.chainKey].name}
           >
@@ -374,23 +382,20 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
         {/* Event icon */}
         <EventBadge eventType={tx.eventType} iconOnly />
 
-        {/* Tx hash + copy button */}
-        <div className="min-w-0 flex-shrink-0 flex items-center">
-          <a
-            href={txUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="font-mono text-xs text-foreground/70 transition-colors hover:text-foreground"
-          >
-            {truncateHash(tx.hash)}
-            <ExternalLink className="ml-1 inline h-3 w-3 opacity-30 transition-opacity group-hover:opacity-60 active:opacity-60" />
-          </a>
-          <CopyHashButton hash={tx.hash} />
+        {/* Summary text — PRIMARY content, always visible */}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-foreground">
+            {summary.text}
+          </p>
+          {summary.secondary && (
+            <p className="truncate text-xs text-muted-foreground">
+              {summary.secondary}
+            </p>
+          )}
         </div>
 
-        {/* From → To (hidden on mobile) */}
-        <div className="hidden min-w-0 flex-1 items-center gap-1 lg:flex">
+        {/* From → To (hidden on mobile, shown on large screens) */}
+        <div className="hidden min-w-0 items-center gap-1 lg:flex flex-shrink-0">
           <AddressWithProfile
             address={tx.from}
             profile={addressProfiles?.get(tx.from.toLowerCase())}
@@ -410,22 +415,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
           )}
         </div>
 
-        {/* Method / Event badge + method label + token transfer amount */}
-        <div className="hidden flex-shrink-0 items-center gap-1.5 sm:flex">
-          <EventBadge eventType={tx.eventType} />
-          <MethodBadge tx={tx} methodLabels={methodLabels} />
-          {tx.tokenTransfer && (() => {
-            const formattedAmount = formatTokenAmount(tx.tokenTransfer.amount, tx.tokenTransfer.decimals)
-            if (!formattedAmount) return null
-            return (
-              <span className="font-mono text-xs text-emerald-600 dark:text-emerald-400">
-                {formattedAmount} {tx.tokenTransfer.tokenSymbol ?? ''}
-              </span>
-            )
-          })()}
-        </div>
-
-        {/* Value + USD */}
+        {/* Value + USD (desktop only) */}
         {displayValue !== '0' && !tx.tokenTransfer && (
           <span className="hidden flex-shrink-0 items-center gap-1 font-mono text-xs text-foreground/70 md:flex">
             {displayValue}
@@ -463,28 +453,19 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
             className="overflow-hidden"
           >
             <div className="mx-2 mb-2 rounded-b-lg border border-t-0 border-gray-100 bg-gray-50/50 p-4 dark:border-dark-border/50 dark:bg-dark-bg/50">
-              <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                {/* Full hash */}
-                <div>
-                  <span className="font-medium text-muted-foreground">Transaction Hash</span>
-                  <p className="mt-0.5 break-all font-mono text-foreground">{tx.hash}</p>
-                </div>
-
-                {/* Block */}
-                <div>
-                  <span className="font-medium text-muted-foreground">Block</span>
-                  <p className="mt-0.5 font-mono text-foreground">
-                    {(() => {
-                        const n = Number(tx.blockNumber)
-                        return tx.blockNumber != null && !isNaN(n) && n !== 0
-                          ? n.toLocaleString()
-                          : tx.blockNumber != null
-                            ? String(tx.blockNumber)
-                            : '—'
-                      })()}
+              {/* Human-readable summary heading */}
+              <div className="mb-3 pb-3 border-b border-gray-200 dark:border-dark-border">
+                <h3 className="text-base font-semibold text-foreground">
+                  {summary.text}
+                </h3>
+                {summary.secondary && (
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {summary.secondary}
                   </p>
-                </div>
+                )}
+              </div>
 
+              <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                 {/* From */}
                 <div>
                   <span className="font-medium text-muted-foreground">From</span>
@@ -540,10 +521,42 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
                   </p>
                 </div>
 
+                {/* Block */}
+                <div>
+                  <span className="font-medium text-muted-foreground">Block</span>
+                  <p className="mt-0.5 font-mono text-foreground">
+                    {(() => {
+                        const n = Number(tx.blockNumber)
+                        return tx.blockNumber != null && !isNaN(n) && n !== 0
+                          ? n.toLocaleString()
+                          : tx.blockNumber != null
+                            ? String(tx.blockNumber)
+                            : '—'
+                      })()}
+                  </p>
+                </div>
+
                 {/* Timestamp */}
                 <div>
                   <span className="font-medium text-muted-foreground">Timestamp</span>
                   <p className="mt-0.5 text-foreground">{fullDate}</p>
+                </div>
+
+                {/* Transaction hash — secondary, not prominent */}
+                <div className="sm:col-span-2">
+                  <span className="font-medium text-muted-foreground">Transaction Hash</span>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <a
+                      href={txUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="break-all font-mono text-xs text-muted-foreground/70 transition-colors hover:text-foreground"
+                    >
+                      {tx.hash}
+                    </a>
+                    <CopyHashButton hash={tx.hash} />
+                  </div>
                 </div>
 
                 {/* Method */}
@@ -642,9 +655,10 @@ interface GroupSectionProps {
   reputationMap?: ReputationMap
   methodLabels: Map<string, string>
   nativePrice: number
+  trackedAddress: string
 }
 
-function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen = true, addressProfiles, reputationMap, methodLabels, nativePrice }: GroupSectionProps) {
+function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen = true, addressProfiles, reputationMap, methodLabels, nativePrice, trackedAddress }: GroupSectionProps) {
   const [open, setOpen] = useState(defaultOpen)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const Icon = group.icon
@@ -710,6 +724,7 @@ function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen =
                     reputationMap={reputationMap}
                     methodLabels={methodLabels}
                     nativePrice={nativePrice}
+                    trackedAddress={trackedAddress}
                   />
                 ))}
               </AnimatePresence>
@@ -754,9 +769,10 @@ interface TransactionListProps {
   chainKey: ChainKey
   isLoading?: boolean
   compact?: boolean
+  trackedAddress?: string
 }
 
-export function TransactionList({ transactions, chainKey, isLoading, compact = false }: TransactionListProps) {
+export function TransactionList({ transactions, chainKey, isLoading, compact = false, trackedAddress = '' }: TransactionListProps) {
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null)
   const [filter, setFilter] = useState<TxFilter>(DEFAULT_FILTER)
   const [searchQuery, setSearchQuery] = useState('')
@@ -937,6 +953,7 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
             reputationMap={reputationMap}
             methodLabels={methodLabels}
             nativePrice={nativePrice}
+            trackedAddress={trackedAddress}
           />
         ))}
       </div>
