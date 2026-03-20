@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { motion, AnimatePresence } from 'framer-motion'
 import { RefreshCw, Clock, Wifi, Copy, Check, ExternalLink } from 'lucide-react'
@@ -12,7 +12,6 @@ import { useChainData } from '../hooks/useChainData'
 import { fetchUPProfile } from '../lib/agentCouncil'
 import type { UPProfile } from '../lib/agentCouncil'
 import { StatsCard } from './StatsCard'
-// ActivityChart uses recharts which accesses window during SSR — load client-only
 const ActivityChart = dynamic(() => import('./ActivityChart').then((m) => m.ActivityChart), { ssr: false })
 import { ChainTabs } from './ChainTabs'
 import type { TabKey } from './ChainTabs'
@@ -27,8 +26,9 @@ import { CounterpartyPanel } from './CounterpartyPanel'
 import { TokenPortfolio } from './TokenPortfolio'
 import { LiveIndicator } from './LiveIndicator'
 import { useTokenPortfolio } from '../hooks/useTokenPortfolio'
-
-// ── Hero Header ─────────────────────────────────────────────────────────────
+import { useAddressWatchlist } from '../hooks/useAddressWatchlist'
+import { postToParent, subscribeToGridMessages } from '../lib/postMessage'
+import { useTheme } from './ThemeProvider'
 
 function HeroHeader({ trackedAddress }: { trackedAddress: string }) {
   const [profile, setProfile] = useState<UPProfile | null>(null)
@@ -65,25 +65,12 @@ function HeroHeader({ trackedAddress }: { trackedAddress: string }) {
 
   return (
     <div className="relative text-center mb-8">
-      {/* Background glow */}
       <div className="pointer-events-none absolute inset-0 -top-20 mx-auto h-40 w-80 rounded-full bg-lukso/5 blur-[100px] dark:bg-lukso/10" />
-
-      {/* Avatar + Name */}
-      <motion.div
-        className="flex flex-col items-center gap-3"
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-      >
-        {/* Profile avatar */}
+      <motion.div className="flex flex-col items-center gap-3" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
         {profile?.avatar ? (
           <div className="relative overflow-hidden rounded-full ring-2 ring-lukso/40 shadow-lg shadow-lukso/20 h-16 w-16 sm:h-20 sm:w-20">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={profile.avatar}
-              alt={displayName}
-              className="w-full h-full object-cover"
-            />
+            <img src={profile.avatar} alt={displayName} className="w-full h-full object-cover" />
           </div>
         ) : (
           <div className="flex items-center justify-center rounded-full bg-gradient-to-br from-lukso to-purple-500 font-bold text-white ring-2 ring-lukso/40 shadow-lg shadow-lukso/20 h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl">
@@ -96,79 +83,23 @@ function HeroHeader({ trackedAddress }: { trackedAddress: string }) {
         </h1>
       </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.15 }}
-      >
-        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-          Multi-Chain Activity Monitor
-        </p>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>
+        <p className="mt-2 text-sm text-muted-foreground sm:text-base">Multi-Chain Activity Monitor</p>
       </motion.div>
 
-      {/* Animated dots */}
-      <motion.div
-        className="flex items-center justify-center gap-2 mt-3"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.4 }}
-      >
+      <motion.div className="flex items-center justify-center gap-2 mt-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}>
         {(['lukso', 'ethereum', 'base'] as const).map((key, i) => (
-          <motion.span
-            key={key}
-            className="inline-block h-1.5 w-1.5 rounded-full"
-            style={{ backgroundColor: CHAINS[key].color }}
-            animate={{
-              scale: [1, 1.4, 1],
-              opacity: [0.6, 1, 0.6],
-            }}
-            transition={{
-              duration: 2,
-              repeat: Infinity,
-              delay: i * 0.3,
-              ease: 'easeInOut',
-            }}
-          />
+          <motion.span key={key} className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: CHAINS[key].color }} animate={{ scale: [1, 1.4, 1], opacity: [0.6, 1, 0.6] }} transition={{ duration: 2, repeat: Infinity, delay: i * 0.3, ease: 'easeInOut' }} />
         ))}
       </motion.div>
 
-      {/* Tracked address chip */}
-      <motion.div
-        className="flex justify-center mt-3"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.5 }}
-      >
-        <span
-          className={cn(
-            'group inline-flex items-center gap-1.5 rounded-md px-2 py-0.5',
-            'bg-gray-50 dark:bg-dark-card',
-            'transition-colors hover:bg-gray-200 dark:hover:bg-white/10',
-          )}
-        >
-          <span className="font-mono text-xs text-muted-foreground">
-            {truncatedAddr}
-          </span>
-
-          <button
-            onClick={handleCopy}
-            className="ml-0.5 opacity-0 transition-opacity group-hover:opacity-100"
-            title={copied ? 'Copied!' : 'Copy address'}
-          >
-            {copied ? (
-              <Check className="h-3 w-3 text-emerald-400" />
-            ) : (
-              <Copy className="h-3 w-3 text-muted-foreground" />
-            )}
+      <motion.div className="flex justify-center mt-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
+        <span className={cn('group inline-flex items-center gap-1.5 rounded-md px-2 py-0.5', 'bg-gray-50 dark:bg-dark-card', 'transition-colors hover:bg-gray-200 dark:hover:bg-white/10')}>
+          <span className="font-mono text-xs text-muted-foreground">{truncatedAddr}</span>
+          <button onClick={handleCopy} className="ml-0.5 opacity-0 transition-opacity group-hover:opacity-100" title={copied ? 'Copied!' : 'Copy address'}>
+            {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
           </button>
-
-          <a
-            href={explorerUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-0.5 opacity-0 transition-opacity group-hover:opacity-100"
-            title="View on explorer"
-          >
+          <a href={explorerUrl} target="_blank" rel="noopener noreferrer" className="ml-0.5 opacity-0 transition-opacity group-hover:opacity-100" title="View on explorer">
             <ExternalLink className="h-3 w-3 text-muted-foreground hover:text-foreground" />
           </a>
         </span>
@@ -177,19 +108,7 @@ function HeroHeader({ trackedAddress }: { trackedAddress: string }) {
   )
 }
 
-// ── Status Bar ──────────────────────────────────────────────────────────────
-
-function StatusBar({
-  lastUpdated,
-  isLoading,
-  onRefresh,
-  dataVersion,
-}: {
-  lastUpdated: Date | null
-  isLoading: boolean
-  onRefresh: () => void
-  dataVersion: number
-}) {
+function StatusBar({ lastUpdated, isLoading, onRefresh, dataVersion }: { lastUpdated: Date | null; isLoading: boolean; onRefresh: () => void; dataVersion: number }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
       <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
@@ -207,17 +126,7 @@ function StatusBar({
           </span>
         )}
       </div>
-
-      <button
-        onClick={onRefresh}
-        disabled={isLoading}
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all',
-          'border-gray-200 bg-white text-foreground hover:bg-gray-50',
-          'dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border',
-          isLoading && 'opacity-60'
-        )}
-      >
+      <button onClick={onRefresh} disabled={isLoading} className={cn('inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all', 'border-gray-200 bg-white text-foreground hover:bg-gray-50', 'dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border', isLoading && 'opacity-60')}>
         <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} />
         {isLoading ? 'Refreshing…' : 'Refresh'}
       </button>
@@ -225,29 +134,64 @@ function StatusBar({
   )
 }
 
-// ── Main ChainViewer (Full Landing Page) ────────────────────────────────────
-
 export function ChainViewer() {
   const [activeTab, setActiveTab] = useState<TabKey>('lukso')
   const [trackedAddress, setTrackedAddress] = useState<string>(AGENT_COUNCIL_ADDRESS)
-  const {
-    transactions,
-    stats,
-    balances,
-    dailyActivity,
-    lastUpdated,
-    isLoading,
-    error,
-    refresh,
-    dataVersion,
-  } = useChainData(trackedAddress)
+  const changeSourceRef = useRef<'init' | 'user' | 'message'>('init')
+  const firstAddressRenderRef = useRef(true)
+  const { setTheme } = useTheme()
+  const { watchlist, addAddress, removeAddress, maxWatchlist } = useAddressWatchlist()
 
-  const {
-    tokens: tokenPortfolio,
-    isLoading: tokensLoading,
-  } = useTokenPortfolio(trackedAddress)
+  const { transactions, stats, balances, dailyActivity, lastUpdated, isLoading, error, refresh, dataVersion, newTransactions } = useChainData(trackedAddress)
+  const { tokens: tokenPortfolio, isLoading: tokensLoading } = useTokenPortfolio(trackedAddress)
 
-  // Build chain summaries from the useChainData stats
+  const updateTrackedAddress = useCallback((address: string, source: 'user' | 'message') => {
+    changeSourceRef.current = source
+    setTrackedAddress(address)
+  }, [])
+
+  useEffect(() => {
+    postToParent({ type: 'READY' })
+
+    return subscribeToGridMessages((message) => {
+      if (message.type === 'SET_ADDRESS') {
+        addAddress(message.address)
+        updateTrackedAddress(message.address, 'message')
+      }
+
+      if (message.type === 'SET_THEME') {
+        setTheme(message.theme)
+      }
+    })
+  }, [addAddress, setTheme, updateTrackedAddress])
+
+  useEffect(() => {
+    if (firstAddressRenderRef.current) {
+      firstAddressRenderRef.current = false
+      return
+    }
+
+    if (changeSourceRef.current === 'user') {
+      postToParent({ type: 'ADDRESS_CHANGED', address: trackedAddress })
+    }
+
+    changeSourceRef.current = 'init'
+  }, [trackedAddress])
+
+  useEffect(() => {
+    for (const event of newTransactions) {
+      postToParent({ type: 'NEW_TX', chain: event.chain, hash: event.hash, count: event.count })
+    }
+  }, [newTransactions])
+
+  const handleAddressChange = useCallback((address: string) => {
+    updateTrackedAddress(address, 'user')
+  }, [updateTrackedAddress])
+
+  const handleAddCurrentToWatchlist = useCallback(() => {
+    addAddress(trackedAddress)
+  }, [addAddress, trackedAddress])
+
   const chainSummaries = (['lukso', 'ethereum', 'base'] as const).map((chain) => ({
     chain,
     chainLabel: CHAINS[chain].name,
@@ -266,7 +210,6 @@ export function ChainViewer() {
     base: transactions.base.length,
   }
 
-  // Merged cross-chain timeline for "All" tab
   const allChainTransactions = useMemo(() => {
     const merged: import('../types').Transaction[] = []
     for (const chainKey of ['lukso', 'ethereum', 'base'] as const) {
@@ -280,111 +223,61 @@ export function ChainViewer() {
 
   return (
     <div className="space-y-6">
-      {/* Full Hero */}
       <HeroHeader trackedAddress={trackedAddress} />
 
-      {/* Address Search + Bookmarks */}
-      <div className="flex items-start gap-2">
-        <AddressSearch
-          onAddressChange={setTrackedAddress}
-          currentAddress={trackedAddress}
-          className="flex-1 min-w-0"
-        />
+      <div className="space-y-3">
         <AddressBookmarks
           currentAddress={trackedAddress}
-          onSelect={setTrackedAddress}
+          onSelect={handleAddressChange}
+          watchlist={watchlist}
+          onAddCurrent={handleAddCurrentToWatchlist}
+          onRemove={removeAddress}
+          maxWatchlist={maxWatchlist}
         />
+        <AddressSearch onAddressChange={handleAddressChange} currentAddress={trackedAddress} className="flex-1 min-w-0" />
       </div>
 
-      {/* Status bar */}
       <StatusBar lastUpdated={lastUpdated} isLoading={isLoading} onRefresh={refresh} dataVersion={dataVersion} />
 
-      {/* Global error */}
       {error && (
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: 'auto' }}
-          className="rounded-lg border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-500"
-        >
+        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="rounded-lg border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-500">
           {error}
         </motion.div>
       )}
 
-      {/* Balance Strip */}
       <BalanceStrip balances={balances} isLoading={isLoading} />
 
-      {/* Network Stats strip */}
-      <NetworkStats
-        chainSummaries={chainSummaries}
-        totalLast24h={totalLast24h}
-        grandTotal={grandTotal}
-        isLoading={isLoading && grandTotal === 0}
-        dailyActivity={dailyActivity}
-      />
+      <NetworkStats chainSummaries={chainSummaries} totalLast24h={totalLast24h} grandTotal={grandTotal} isLoading={isLoading && grandTotal === 0} dailyActivity={dailyActivity} />
 
-      {/* Stats Cards — full 3-column grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(['lukso', 'ethereum', 'base'] as const).map((key) => (
           <StatsCard key={key} stats={stats[key]} dataVersion={dataVersion} />
         ))}
       </div>
 
-      {/* Activity Chart */}
       <ActivityChart data={dailyActivity} isLoading={isLoading && dailyActivity.length === 0} />
 
-      {/* Activity Heatmap */}
-      <HeatmapCalendar
-        transactions={transactions}
-        activeChain={activeTab}
-        isLoading={isLoading && transactions.lukso.length === 0}
-      />
+      <HeatmapCalendar transactions={transactions} activeChain={activeTab} isLoading={isLoading && transactions.lukso.length === 0} />
 
-      {/* Chain Tabs + Transaction List */}
       <div className="space-y-4">
-        <ChainTabs
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          txCounts={txCounts}
-        />
+        <ChainTabs activeTab={activeTab} onTabChange={setActiveTab} txCounts={txCounts} />
 
         <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.2 }}
-          >
+          <motion.div key={activeTab} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }}>
             {activeTab === 'all' ? (
-              <TransactionList
-                transactions={allChainTransactions}
-                chainKey="lukso"
-                isLoading={isLoading && allChainTransactions.length === 0}
-              />
+              <TransactionList transactions={allChainTransactions} chainKey="lukso" isLoading={isLoading && allChainTransactions.length === 0} />
             ) : (
-              <TransactionList
-                transactions={transactions[activeTab]}
-                chainKey={activeTab}
-                isLoading={isLoading && transactions[activeTab].length === 0}
-              />
+              <TransactionList transactions={transactions[activeTab]} chainKey={activeTab} isLoading={isLoading && transactions[activeTab].length === 0} />
             )}
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Counterparty Panel + Token Portfolio */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <CounterpartyPanel
-          transactions={transactions}
-          trackedAddress={trackedAddress}
-        />
-        <TokenPortfolio
-          tokens={tokenPortfolio}
-          isLoading={tokensLoading}
-        />
+        <CounterpartyPanel transactions={transactions} trackedAddress={trackedAddress} />
+        <TokenPortfolio tokens={tokenPortfolio} isLoading={tokensLoading} />
       </div>
 
-      {/* Agent Council Panel */}
       <AgentCouncilPanel stats={stats} dataVersion={dataVersion} lastUpdated={lastUpdated} />
     </div>
   )

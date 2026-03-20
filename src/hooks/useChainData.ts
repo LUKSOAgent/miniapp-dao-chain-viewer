@@ -165,6 +165,12 @@ function buildDailyActivity(data: AllChainsData): DailyActivity[] {
 
 // ── Hook ──────────────────────────────────────────────────────────────────────
 
+export interface NewTransactionSignal {
+  chain: ChainKey
+  hash: string
+  count: number
+}
+
 export interface UseChainDataReturn {
   transactions: Record<ChainKey, Transaction[]>
   stats: Record<ChainKey, ChainStats>
@@ -175,6 +181,7 @@ export interface UseChainDataReturn {
   error: string | null
   refresh: () => Promise<void>
   dataVersion: number
+  newTransactions: NewTransactionSignal[]
 }
 
 export function useChainData(trackedAddress?: string): UseChainDataReturn {
@@ -198,8 +205,11 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [dataVersion, setDataVersion] = useState(0)
+  const [newTransactions, setNewTransactions] = useState<NewTransactionSignal[]>([])
   const fetching = useRef(false)
   const fetchGeneration = useRef(0)
+  const transactionsRef = useRef<Record<ChainKey, Transaction[]>>({ lukso: [], ethereum: [], base: [] })
+  const hasLoadedRef = useRef(false)
 
   const trackedAddressRef = useRef(trackedAddress)
   useEffect(() => { trackedAddressRef.current = trackedAddress }, [trackedAddress])
@@ -222,6 +232,7 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
       const newTx: Record<ChainKey, Transaction[]> = { lukso: [], ethereum: [], base: [] }
       const newStats: Record<ChainKey, ChainStats> = {} as any
       const newBalances: Record<ChainKey, string | null> = { lukso: null, ethereum: null, base: null }
+      const detectedNewTransactions: NewTransactionSignal[] = []
 
       for (const chainKey of Object.keys(data) as ChainKey[]) {
         const chainData = data[chainKey]
@@ -276,6 +287,18 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
         )
         newTx[chainKey] = sorted
 
+        if (hasLoadedRef.current) {
+          const previousHashes = new Set(transactionsRef.current[chainKey].map((tx) => tx.hash.toLowerCase()))
+          const additions = sorted.filter((tx) => !previousHashes.has(tx.hash.toLowerCase()))
+          if (additions.length > 0) {
+            detectedNewTransactions.push({
+              chain: chainKey,
+              hash: additions[0].hash,
+              count: additions.length,
+            })
+          }
+        }
+
         const explorerTotal = chainData.address?.transactions_count ?? chainData.address?.tx_count ?? 0
         const total = Math.max(explorerTotal, sorted.length)
         const last24h = sorted.filter((t) => (t.timestamp ? is24hOld(t.timestamp) : false)).length
@@ -294,11 +317,14 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
         newBalances[chainKey] = chainData.address?.coin_balance ?? chainData.address?.balance ?? null
       }
 
+      transactionsRef.current = newTx
       setTransactions(newTx)
       setStats(newStats)
       setBalances(newBalances)
       setDailyActivity(buildDailyActivity(data))
       setLastUpdated(new Date())
+      setNewTransactions(hasLoadedRef.current ? detectedNewTransactions : [])
+      hasLoadedRef.current = true
       setDataVersion((v) => v + 1)
     } catch (err) {
       if (currentGen === fetchGeneration.current) {
@@ -318,10 +344,13 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
     // then reset the guard so the new fetch can proceed immediately.
     fetchGeneration.current++
     fetching.current = false
+    transactionsRef.current = { lukso: [], ethereum: [], base: [] }
+    hasLoadedRef.current = false
+    setNewTransactions([])
     refresh()
     const interval = setInterval(refresh, 60_000) // auto-refresh every minute
     return () => clearInterval(interval)
   }, [trackedAddress, refresh])
 
-  return { transactions, stats, balances, dailyActivity, lastUpdated, isLoading, error, refresh, dataVersion }
+  return { transactions, stats, balances, dailyActivity, lastUpdated, isLoading, error, refresh, dataVersion, newTransactions }
 }

@@ -8,11 +8,13 @@ type Theme = 'light' | 'dark'
 interface ThemeContextType {
   theme: Theme
   toggleTheme: () => void
+  setTheme: (theme: Theme) => void
 }
 
 const ThemeContext = createContext<ThemeContextType>({
   theme: 'dark',
   toggleTheme: () => {},
+  setTheme: () => {},
 })
 
 export function useTheme() {
@@ -22,7 +24,7 @@ export function useTheme() {
 function ThemeProviderInner({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams()
   const urlTheme = searchParams?.get('theme') as Theme | null
-  const [theme, setTheme] = useState<Theme>('dark')
+  const [theme, setThemeState] = useState<Theme>('dark')
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
@@ -30,15 +32,15 @@ function ThemeProviderInner({ children }: { children: React.ReactNode }) {
 
     // Priority: URL param > localStorage > prefers-color-scheme
     if (urlTheme === 'dark' || urlTheme === 'light') {
-      setTheme(urlTheme)
+      setThemeState(urlTheme)
       return
     }
 
     const stored = localStorage.getItem('dao-viewer-theme') as Theme | null
     if (stored === 'dark' || stored === 'light') {
-      setTheme(stored)
+      setThemeState(stored)
     } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
-      setTheme('light')
+      setThemeState('light')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -47,7 +49,7 @@ function ThemeProviderInner({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!mounted) return
     if (urlTheme === 'dark' || urlTheme === 'light') {
-      setTheme(urlTheme)
+      setThemeState(urlTheme)
     }
   }, [urlTheme, mounted])
 
@@ -62,12 +64,16 @@ function ThemeProviderInner({ children }: { children: React.ReactNode }) {
     }
   }, [theme, mounted, urlTheme])
 
+  const setTheme = (nextTheme: Theme) => {
+    setThemeState(nextTheme)
+  }
+
   const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'))
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   )
