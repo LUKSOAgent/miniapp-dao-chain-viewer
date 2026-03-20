@@ -299,7 +299,13 @@ async function fetchPaginated<TItem extends { timestamp: string }>(
   let pagesLoaded = 0
 
   while (url !== null && pagesLoaded < maxPages) {
-    const page = await blockscoutFetch<{ items: TItem[]; next_page_params: NextPageParams | null }>(url)
+    let page: { items: TItem[]; next_page_params: NextPageParams | null }
+    try {
+      page = await blockscoutFetch<{ items: TItem[]; next_page_params: NextPageParams | null }>(url)
+    } catch {
+      // Partial data is better than no data — stop paginating and return what we have
+      break
+    }
     const items = page.items ?? []
     pagesLoaded++
 
