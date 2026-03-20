@@ -25,6 +25,7 @@ import { AddressBookmarks } from './AddressBookmarks'
 import { BalanceStrip } from './BalanceStrip'
 import { CounterpartyPanel } from './CounterpartyPanel'
 import { TokenPortfolio } from './TokenPortfolio'
+import { LiveIndicator } from './LiveIndicator'
 import { useTokenPortfolio } from '../hooks/useTokenPortfolio'
 
 // ── Hero Header ─────────────────────────────────────────────────────────────
@@ -182,22 +183,28 @@ function StatusBar({
   lastUpdated,
   isLoading,
   onRefresh,
+  dataVersion,
 }: {
   lastUpdated: Date | null
   isLoading: boolean
   onRefresh: () => void
+  dataVersion: number
 }) {
   return (
-    <div className="mb-4 flex items-center justify-between">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Wifi className="h-3.5 w-3.5" />
-        <span>Auto-refresh: 60s</span>
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+        <div className="inline-flex items-center rounded-full border border-emerald-500/20 bg-emerald-500/5 px-2 py-1 dark:bg-emerald-500/10">
+          <LiveIndicator dataVersion={dataVersion} lastUpdated={lastUpdated} />
+        </div>
+        <span className="inline-flex items-center gap-1">
+          <Wifi className="h-3.5 w-3.5" />
+          <span>Auto-refresh: 60s</span>
+        </span>
         {lastUpdated && (
-          <>
-            <span className="text-muted-foreground/40">·</span>
+          <span className="inline-flex items-center gap-1">
             <Clock className="h-3 w-3" />
             <span>{format(lastUpdated, 'HH:mm:ss')}</span>
-          </>
+          </span>
         )}
       </div>
 
@@ -290,7 +297,7 @@ export function ChainViewer() {
       </div>
 
       {/* Status bar */}
-      <StatusBar lastUpdated={lastUpdated} isLoading={isLoading} onRefresh={refresh} />
+      <StatusBar lastUpdated={lastUpdated} isLoading={isLoading} onRefresh={refresh} dataVersion={dataVersion} />
 
       {/* Global error */}
       {error && (
@@ -312,6 +319,7 @@ export function ChainViewer() {
         totalLast24h={totalLast24h}
         grandTotal={grandTotal}
         isLoading={isLoading && grandTotal === 0}
+        dailyActivity={dailyActivity}
       />
 
       {/* Stats Cards — full 3-column grid */}
@@ -377,7 +385,7 @@ export function ChainViewer() {
       </div>
 
       {/* Agent Council Panel */}
-      <AgentCouncilPanel stats={stats} />
+      <AgentCouncilPanel stats={stats} dataVersion={dataVersion} lastUpdated={lastUpdated} />
     </div>
   )
 }

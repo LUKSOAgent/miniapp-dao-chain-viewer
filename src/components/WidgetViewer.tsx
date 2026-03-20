@@ -20,6 +20,9 @@ import { AddressBookmarks } from './AddressBookmarks'
 import { CounterpartyPanel } from './CounterpartyPanel'
 import { TokenPortfolio } from './TokenPortfolio'
 import { useTokenPortfolio } from '../hooks/useTokenPortfolio'
+import { Sparkline } from './Sparkline'
+import type { DailyActivity } from '../types'
+import { LiveIndicator } from './LiveIndicator'
 
 // ── Compact Header (pill-style, no hero) ────────────────────────────────────
 
@@ -192,7 +195,7 @@ function WidgetHeader({ trackedAddress, isXs }: { trackedAddress: string; isXs: 
 
 // ── Compact Stats Strip ─────────────────────────────────────────────────────
 
-function CompactStats({ stats, isXs }: { stats: Record<ChainKey, { totalTransactions: number; last24hTransactions: number }>; isXs: boolean }) {
+function CompactStats({ stats, isXs, dailyActivity }: { stats: Record<ChainKey, { totalTransactions: number; last24hTransactions: number }>; isXs: boolean; dailyActivity: DailyActivity[] }) {
   if (isXs) {
     // xs: horizontal scroll strip
     return (
@@ -209,9 +212,14 @@ function CompactStats({ stats, isXs }: { stats: Record<ChainKey, { totalTransact
                 <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: chain.color }} />
                 <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">{chain.name}</span>
               </div>
-              <p className="text-sm font-bold tabular-nums" style={{ color: chain.color }}>
-                {s.totalTransactions.toLocaleString()}
-              </p>
+              <div className="flex items-center gap-1.5">
+                {dailyActivity.length >= 2 && (
+                  <Sparkline data={dailyActivity} chain={key} color={chain.color} width={48} height={16} className="opacity-75" />
+                )}
+                <p className="text-sm font-bold tabular-nums" style={{ color: chain.color }}>
+                  {s.totalTransactions.toLocaleString()}
+                </p>
+              </div>
               <p className="text-[10px] text-muted-foreground">{s.last24hTransactions} today</p>
             </div>
           )
@@ -235,9 +243,14 @@ function CompactStats({ stats, isXs }: { stats: Record<ChainKey, { totalTransact
               <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: chain.color }} />
               <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">{chain.name}</span>
             </div>
-            <p className="text-lg font-bold tabular-nums" style={{ color: chain.color }}>
-              {s.totalTransactions.toLocaleString()}
-            </p>
+            <div className="flex items-center gap-1.5">
+              {dailyActivity.length >= 2 && (
+                <Sparkline data={dailyActivity} chain={key} color={chain.color} width={56} height={18} className="opacity-75" />
+              )}
+              <p className="text-lg font-bold tabular-nums" style={{ color: chain.color }}>
+                {s.totalTransactions.toLocaleString()}
+              </p>
+            </div>
             <p className="text-[10px] text-muted-foreground">{s.last24hTransactions} last 24h</p>
           </div>
         )
@@ -261,10 +274,12 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
     transactions,
     stats,
     balances,
+    dailyActivity,
     lastUpdated,
     isLoading,
     error,
     refresh,
+    dataVersion,
   } = useChainData(trackedAddress)
 
   const {
@@ -309,7 +324,7 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
       </div>
 
       {/* Compact inline stats */}
-      <CompactStats stats={stats} isXs={isXs} />
+      <CompactStats stats={stats} isXs={isXs} dailyActivity={dailyActivity} />
 
       {/* Balance Strip */}
       <BalanceStrip balances={balances} isLoading={isLoading} />
@@ -374,19 +389,21 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
 
       {/* Agent Council Panel — only show if width allows (md or larger) */}
       {(compactLevel === 'full' || compactLevel === 'md') && (
-        <AgentCouncilPanel stats={stats} />
+        <AgentCouncilPanel stats={stats} dataVersion={dataVersion} lastUpdated={lastUpdated} />
       )}
 
       {/* Compact refresh footer */}
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground pb-1">
-        <span>{lastUpdated ? `Updated ${format(lastUpdated, 'HH:mm')}` : 'Loading…'}</span>
+      <div className="flex items-center justify-between text-[10px] text-muted-foreground pb-1 gap-2">
+        <div className="inline-flex items-center rounded-full border border-emerald-500/20 bg-emerald-500/5 px-2 py-1 dark:bg-emerald-500/10">
+          <LiveIndicator dataVersion={dataVersion} lastUpdated={lastUpdated} className="scale-[0.95] origin-left" />
+        </div>
         <button
           onClick={refresh}
           disabled={isLoading}
           className="inline-flex items-center gap-1 rounded px-2 py-0.5 bg-gray-100 dark:bg-dark-card hover:bg-gray-200 dark:hover:bg-dark-border transition-colors"
         >
           <RefreshCw className={cn('h-2.5 w-2.5', isLoading && 'animate-spin')} />
-          Refresh
+          {lastUpdated ? `Updated ${format(lastUpdated, 'HH:mm')}` : 'Refresh'}
         </button>
       </div>
     </div>
