@@ -103,7 +103,7 @@ function CustomLegend({ payload }: { payload?: Array<{ value: string; color: str
   return (
     <div className="flex flex-wrap items-center justify-center gap-5 pt-3">
       {payload.map((entry) => {
-        const chainKey = (entry.dataKey ?? entry.value.toLowerCase()) as keyof typeof CHAINS
+        const chainKey = (entry.dataKey ?? (typeof entry.value === 'string' ? entry.value.toLowerCase() : String(entry.value ?? '').toLowerCase())) as keyof typeof CHAINS
         const chain = CHAINS[chainKey]
         return (
           <div key={entry.value} className="flex items-center gap-2">

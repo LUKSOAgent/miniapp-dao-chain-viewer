@@ -267,7 +267,7 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
                     <div className="mt-0.5">
                       <AddressWithProfile
                         address={transaction.from}
-                        profile={addressProfiles.get(transaction.from.toLowerCase())}
+                        profile={addressProfiles.get(transaction.from?.toLowerCase() ?? '')}
                         explorerBase={chain.explorerUrl}
                       />
                     </div>
@@ -278,7 +278,7 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
                       {transaction.to ? (
                         <AddressWithProfile
                           address={transaction.to}
-                          profile={addressProfiles.get(transaction.to.toLowerCase())}
+                          profile={addressProfiles.get(transaction.to?.toLowerCase() ?? '')}
                           explorerBase={chain.explorerUrl}
                         />
                       ) : (
