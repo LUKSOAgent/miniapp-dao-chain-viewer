@@ -11,6 +11,7 @@ import type { ChainKey } from '../lib/constants'
 import type { Transaction } from '../types'
 import { useAddressProfiles } from '../hooks/useAddressProfiles'
 import { AddressWithProfile } from './AddressWithProfile'
+import { ChainIcon } from './ChainIcon'
 
 export interface CounterpartyInfo {
   address: string
@@ -78,11 +79,11 @@ function ChainDots({ chains }: { chains: Set<ChainKey> }) {
       {activeChains.map((key) => (
         <span
           key={key}
-          className="inline-flex items-center rounded px-1 py-px text-[8px] font-bold leading-none text-white"
-          style={{ backgroundColor: CHAINS[key].color }}
+          className="inline-flex items-center"
           title={CHAINS[key].name}
+          aria-label={CHAINS[key].name}
         >
-          {CHAINS[key].name.slice(0, 3).toUpperCase()}
+          <ChainIcon chainKey={key} size={14} />
         </span>
       ))}
     </span>
