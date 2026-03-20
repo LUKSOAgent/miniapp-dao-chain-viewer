@@ -88,7 +88,7 @@ function AnimatedCounter({ value, duration = 1200 }: { value: number; duration?:
 
 function StatsCardSkeleton({ chainKey }: { chainKey: ChainKey }) {
   return (
-    <div className="glass-card relative overflow-hidden rounded-2xl p-5">
+    <div className="glass-card relative overflow-hidden rounded-2xl p-5 h-full">
       {/* Shimmer overlay */}
       <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-gray-200/20 to-transparent dark:via-white/5" />
 
@@ -171,7 +171,7 @@ export function StatsCard({ stats, dataVersion }: StatsCardProps) {
         transition: { duration: 0.3, ease: 'easeOut' },
       }}
       className={cn(
-        'glass-card group relative overflow-hidden rounded-2xl p-5 transition-shadow duration-500',
+        'glass-card group relative overflow-hidden rounded-2xl p-5 transition-shadow duration-500 h-full flex flex-col',
         pulse && 'scale-[1.01]'
       )}
       style={{
@@ -257,7 +257,7 @@ export function StatsCard({ stats, dataVersion }: StatsCardProps) {
       </div>
 
       {/* Footer stats */}
-      <div className="relative mt-4 flex items-center justify-between border-t border-gray-100/80 pt-3.5 dark:border-white/5">
+      <div className="relative mt-auto flex items-center justify-between border-t border-gray-100/80 pt-3.5 dark:border-white/5">
         <div className="flex items-center gap-2">
           <div
             className="flex items-center gap-1 rounded-full px-2 py-0.5"

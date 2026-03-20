@@ -271,7 +271,7 @@ export function ChainViewer() {
 
       <NetworkStats chainSummaries={chainSummaries} totalLast24h={totalLast24h} grandTotal={grandTotal} isLoading={isLoading && grandTotal === 0} dailyActivity={dailyActivity} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
         {(['lukso', 'ethereum', 'base'] as const).map((key) => (
           <StatsCard key={key} stats={stats[key]} dataVersion={dataVersion} />
         ))}
