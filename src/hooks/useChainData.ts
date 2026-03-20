@@ -120,7 +120,7 @@ function is24hOld(timestamp: string): boolean {
 
 function buildDailyActivity(data: AllChainsData): DailyActivity[] {
   const days: DailyActivity[] = []
-  for (let i = 6; i >= 0; i--) {
+  for (let i = 29; i >= 0; i--) {
     const d = new Date()
     d.setDate(d.getDate() - i)
     const dateStr = d.toISOString().split('T')[0]

@@ -218,7 +218,7 @@ export function ActivityChart({ data, isLoading }: ActivityChartProps) {
             <BarChart3 className="h-4.5 w-4.5 text-lukso" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-foreground">7-Day Activity</h3>
+            <h3 className="text-sm font-semibold text-foreground">30-Day Activity</h3>
             <p className="text-[11px] text-muted-foreground">Transactions per day across chains</p>
           </div>
         </div>
@@ -238,7 +238,7 @@ export function ActivityChart({ data, isLoading }: ActivityChartProps) {
           <div className="rounded-full bg-gray-100 p-4 dark:bg-dark-border">
             <BarChart3 className="h-8 w-8 text-muted-foreground/40" />
           </div>
-          <p className="text-sm text-muted-foreground">No activity in the last 7 days</p>
+          <p className="text-sm text-muted-foreground">No activity in the last 30 days</p>
         </div>
       ) : (
         <motion.div
