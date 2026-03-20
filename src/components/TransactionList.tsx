@@ -460,9 +460,12 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
             <div className="mx-2 mb-2 rounded-b-lg border border-t-0 border-gray-100 bg-gray-50/50 p-4 dark:border-dark-border/50 dark:bg-dark-bg/50">
               {/* Human-readable summary heading */}
               <div className="mb-3 pb-3 border-b border-gray-200 dark:border-dark-border">
-                <h3 className="text-base font-semibold text-foreground">
-                  {summary.text}
-                </h3>
+                <div className="flex items-center gap-2">
+                  <EventBadge eventType={tx.eventType} iconOnly />
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {summary.text}
+                  </h3>
+                </div>
                 {summary.secondary && (
                   <p className="mt-0.5 text-sm text-muted-foreground">
                     {summary.secondary}
