@@ -17,7 +17,7 @@ interface ChainIconProps {
  *   Ethereum #627EEA (purple-blue)
  *   Base     #0052FF (blue)
  */
-export function ChainIcon({ chainKey, size = 16, className }: ChainIconProps) {
+export function ChainIcon({ chainKey, size = 16, className }: ChainIconProps): JSX.Element | null {
   const common = {
     width: size,
     height: size,
@@ -54,15 +54,18 @@ export function ChainIcon({ chainKey, size = 16, className }: ChainIconProps) {
     )
   }
 
-  // base
-  return (
-    <svg {...common} viewBox="0 0 32 32" fill="none" aria-label="Base" role="img">
-      <title>Base</title>
-      <circle cx="16" cy="16" r="16" fill="#0052FF" />
-      <path
-        d="M16 26C21.5228 26 26 21.5228 26 16C26 10.4772 21.5228 6 16 6C10.7533 6 6.44886 9.94668 6.04102 15H19V17H6.04102C6.44886 22.0533 10.7533 26 16 26Z"
-        fill="white"
-      />
-    </svg>
-  )
+  if (chainKey === 'base') {
+    return (
+      <svg {...common} viewBox="0 0 32 32" fill="none" aria-label="Base" role="img">
+        <title>Base</title>
+        <circle cx="16" cy="16" r="16" fill="#0052FF" />
+        <path
+          d="M16 26C21.5228 26 26 21.5228 26 16C26 10.4772 21.5228 6 16 6C10.7533 6 6.44886 9.94668 6.04102 15H19V17H6.04102C6.44886 22.0533 10.7533 26 16 26Z"
+          fill="white"
+        />
+      </svg>
+    )
+  }
+
+  return null
 }
