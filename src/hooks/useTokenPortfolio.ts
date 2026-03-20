@@ -23,12 +23,24 @@ function formatTokenBalance(value: string, decimals: number): string {
     const d = Math.max(0, Math.min(decimals, 18))
     const bigVal = BigInt(value)
     if (bigVal === 0n) return '0'
+
+    // Zero-decimal tokens: return raw integer
+    if (d === 0) return bigVal.toLocaleString()
+
     const divisor = 10n ** BigInt(d)
     const whole = bigVal / divisor
     const frac = bigVal % divisor
-    if (frac === 0n) return whole.toLocaleString()
+
+    // Very small amounts that round to zero in display
+    if (whole === 0n && frac !== 0n) {
+      const fracStr = frac.toString().padStart(d, '0').slice(0, 4).replace(/0+$/, '')
+      if (fracStr === '') return '< 0.0001'
+      return `0.${fracStr}`
+    }
+
     const fracStr = frac.toString().padStart(d, '0').slice(0, 4).replace(/0+$/, '')
-    if (fracStr === '') return whole.toLocaleString()
+    // Always show at least one decimal for fungible tokens so "1" reads as "1.0" not raw wei
+    if (fracStr === '') return `${whole.toLocaleString()}.0`
     return `${whole.toLocaleString()}.${fracStr}`
   } catch {
     return value

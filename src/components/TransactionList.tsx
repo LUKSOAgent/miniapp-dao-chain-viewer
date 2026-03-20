@@ -346,7 +346,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
           'border-gray-100 bg-white hover:border-gray-200 hover:bg-gray-50 hover:shadow-sm',
           'dark:border-dark-border/50 dark:bg-dark-card/50 dark:hover:border-dark-border dark:hover:bg-dark-card dark:hover:shadow-md dark:hover:shadow-white/[0.02]',
           expanded && 'border-gray-200 bg-gray-50 dark:border-dark-border dark:bg-dark-card',
-          isUpToUp && 'border-l-2 border-l-[#FE005B] bg-pink-50/30 dark:bg-pink-950/10 dark:border-l-[#FE005B]'
+          isUpToUp && 'bg-pink-50/30 dark:bg-pink-950/10 ring-1 ring-inset ring-[#FE005B]/20'
         )}
       >
         {/* Chain badge (shown in "All Chains" unified view) */}
