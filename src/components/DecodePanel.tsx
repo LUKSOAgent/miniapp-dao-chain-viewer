@@ -1,12 +1,15 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Copy, Check, ExternalLink, ChevronDown, Code2, FileText, Hash } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { CHAINS } from '../lib/constants'
 import type { ChainKey, Transaction } from '../types'
 import { EventBadge } from './EventBadge'
+import { generateTxSummary } from '../lib/txSummary'
+import { useAddressProfiles } from '@/hooks/useAddressProfiles'
+import { AddressWithProfile } from './AddressWithProfile'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -143,11 +146,26 @@ interface DecodePanelProps {
   transaction: Transaction | null
   chainKey: ChainKey
   onClose: () => void
+  trackedAddress: string
 }
 
-export function DecodePanel({ transaction, chainKey, onClose }: DecodePanelProps) {
+export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: DecodePanelProps) {
   const chain = CHAINS[chainKey]
   const explorerUrl = `${chain.explorerUrl}/tx/${transaction?.hash ?? ''}`
+
+  // Resolve UP profiles for from/to addresses
+  const addresses = useMemo(() => {
+    const addrs: string[] = []
+    if (transaction?.from) addrs.push(transaction.from.toLowerCase())
+    if (transaction?.to) addrs.push(transaction.to.toLowerCase())
+    return addrs
+  }, [transaction?.from, transaction?.to])
+  const addressProfiles = useAddressProfiles(addresses)
+
+  const summary = useMemo(
+    () => transaction ? generateTxSummary(transaction, trackedAddress, chain.nativeSymbol, addressProfiles) : null,
+    [transaction, trackedAddress, chain.nativeSymbol, addressProfiles]
+  )
 
   return (
     <AnimatePresence>
@@ -192,6 +210,23 @@ export function DecodePanel({ transaction, chainKey, onClose }: DecodePanelProps
             {/* Scrollable content */}
             <div className="flex-1 overflow-y-auto p-4">
               <div className="space-y-4">
+                {/* Summary heading */}
+                {summary && (
+                  <div className="mb-3 pb-3 border-b border-gray-200 dark:border-dark-border">
+                    <div className="flex items-center gap-2">
+                      <EventBadge eventType={transaction!.eventType} iconOnly />
+                      <h3 className="text-lg font-semibold text-foreground">
+                        {summary.text}
+                      </h3>
+                    </div>
+                    {summary.secondary && (
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {summary.secondary}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {/* Event badge + hash */}
                 <div className="space-y-2">
                   <EventBadge eventType={transaction.eventType} />
@@ -229,17 +264,27 @@ export function DecodePanel({ transaction, chainKey, onClose }: DecodePanelProps
                   </div>
                   <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-2.5 dark:border-dark-border/50 dark:bg-dark-card/30">
                     <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">From</span>
-                    <p className="mt-0.5 break-all font-mono text-xs text-foreground/70">
-                      {transaction.from.slice(0, 8)}…{transaction.from.slice(-6)}
-                    </p>
+                    <div className="mt-0.5">
+                      <AddressWithProfile
+                        address={transaction.from}
+                        profile={addressProfiles.get(transaction.from.toLowerCase())}
+                        explorerBase={chain.explorerUrl}
+                      />
+                    </div>
                   </div>
                   <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-2.5 dark:border-dark-border/50 dark:bg-dark-card/30">
                     <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">To</span>
-                    <p className="mt-0.5 break-all font-mono text-xs text-foreground/70">
-                      {transaction.to
-                        ? `${transaction.to.slice(0, 8)}…${transaction.to.slice(-6)}`
-                        : 'Contract Create'}
-                    </p>
+                    <div className="mt-0.5">
+                      {transaction.to ? (
+                        <AddressWithProfile
+                          address={transaction.to}
+                          profile={addressProfiles.get(transaction.to.toLowerCase())}
+                          explorerBase={chain.explorerUrl}
+                        />
+                      ) : (
+                        <span className="font-mono text-xs text-muted-foreground italic">Contract Create</span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
