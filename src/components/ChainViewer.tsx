@@ -25,6 +25,7 @@ import { BalanceStrip } from './BalanceStrip'
 import { CounterpartyPanel } from './CounterpartyPanel'
 import { TokenPortfolio } from './TokenPortfolio'
 import { LiveIndicator } from './LiveIndicator'
+import { useCompactMode } from '../hooks/useCompactMode'
 import { useTokenPortfolio } from '../hooks/useTokenPortfolio'
 import { useAddressWatchlist } from '../hooks/useAddressWatchlist'
 import { postToParent, subscribeToGridMessages } from '../lib/postMessage'
@@ -145,6 +146,7 @@ export function ChainViewer() {
   const firstAddressRenderRef = useRef(true)
   const { setTheme } = useTheme()
   const { watchlist, addAddress, removeAddress, maxWatchlist } = useAddressWatchlist()
+  const { compactLevel, containerRef } = useCompactMode()
 
   const { transactions, stats, balances, dailyActivity, lastUpdated, isLoading, error, refresh, dataVersion, newTransactions } = useChainData(trackedAddress)
   const { tokens: tokenPortfolio, isLoading: tokensLoading } = useTokenPortfolio(trackedAddress)
@@ -235,7 +237,7 @@ export function ChainViewer() {
   }, [transactions])
 
   return (
-    <div className="space-y-6">
+    <div ref={containerRef} className="space-y-6">
       <HeroHeader trackedAddress={trackedAddress} />
 
       <div className="space-y-3">
@@ -278,9 +280,9 @@ export function ChainViewer() {
         <AnimatePresence mode="wait">
           <motion.div key={activeTab} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }}>
             {activeTab === 'all' ? (
-              <TransactionList transactions={allChainTransactions} chainKey="lukso" isLoading={isLoading && allChainTransactions.length === 0} trackedAddress={trackedAddress} />
+              <TransactionList transactions={allChainTransactions} chainKey="lukso" isLoading={isLoading && allChainTransactions.length === 0} trackedAddress={trackedAddress} containerSize={compactLevel} />
             ) : (
-              <TransactionList transactions={transactions[activeTab]} chainKey={activeTab} isLoading={isLoading && transactions[activeTab].length === 0} trackedAddress={trackedAddress} />
+              <TransactionList transactions={transactions[activeTab]} chainKey={activeTab} isLoading={isLoading && transactions[activeTab].length === 0} trackedAddress={trackedAddress} containerSize={compactLevel} />
             )}
           </motion.div>
         </AnimatePresence>

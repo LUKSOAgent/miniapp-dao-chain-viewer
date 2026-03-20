@@ -28,6 +28,7 @@ import { useAddressProfiles, ProfileMap } from '@/hooks/useAddressProfiles'
 import { useAddressReputation, ReputationMap } from '@/hooks/useAddressReputation'
 import { AddressWithProfile } from './AddressWithProfile'
 import { FilterBar, TxFilter, DEFAULT_FILTER, applyFilter } from './FilterBar'
+import type { CompactLevel } from '../hooks/useCompactMode'
 import { TransactionSearch, applyTextSearch } from './TransactionSearch'
 import { useMethodLabels } from '../hooks/useMethodLabels'
 import { useTokenPrices } from '../hooks/useTokenPrices'
@@ -307,9 +308,10 @@ interface TxRowProps {
   methodLabels: Map<string, string>
   nativePrice: number
   trackedAddress: string
+  containerSize: CompactLevel
 }
 
-function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputationMap, methodLabels, nativePrice, trackedAddress }: TxRowProps) {
+function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputationMap, methodLabels, nativePrice, trackedAddress, containerSize }: TxRowProps) {
   const [expanded, setExpanded] = useState(false)
   const effectiveChainKey = (tx.chainKey ?? chainKey) as ChainKey
   const chain = CHAINS[effectiveChainKey]
@@ -350,7 +352,8 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
       <button
         onClick={() => setExpanded(!expanded)}
         className={cn(
-          'group flex w-full items-center gap-2 rounded-lg border px-3 py-3 text-left transition-all sm:gap-3 sm:px-4',
+          'group flex w-full items-center rounded-lg border py-3 text-left transition-all',
+          containerSize === 'xs' || containerSize === 'sm' ? 'gap-2 px-2.5' : 'gap-3 px-4',
           'border-gray-100 bg-white hover:border-gray-200 hover:bg-gray-50 hover:shadow-sm',
           'dark:border-dark-border/50 dark:bg-dark-card/50 dark:hover:border-dark-border dark:hover:bg-dark-card dark:hover:shadow-md dark:hover:shadow-white/[0.02]',
           expanded && 'border-gray-200 bg-gray-50 dark:border-dark-border dark:bg-dark-card',
@@ -394,30 +397,32 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
           )}
         </div>
 
-        {/* From → To (hidden on mobile, shown on large screens) */}
-        <div className="hidden min-w-0 items-center gap-1 lg:flex flex-shrink-0">
-          <AddressWithProfile
-            address={tx.from}
-            profile={addressProfiles?.get(tx.from.toLowerCase())}
-            reputation={reputationMap?.get(tx.from.toLowerCase())}
-            explorerBase={chain.explorerUrl}
-          />
-          <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground" />
-          {tx.to ? (
+        {/* From → To (container-aware: shown at md+ container sizes) */}
+        {(containerSize === 'md' || containerSize === 'full') && (
+          <div className="flex min-w-0 items-center gap-1 flex-shrink-0">
             <AddressWithProfile
-              address={tx.to}
-              profile={addressProfiles?.get(tx.to.toLowerCase())}
-              reputation={reputationMap?.get(tx.to.toLowerCase())}
+              address={tx.from}
+              profile={addressProfiles?.get(tx.from.toLowerCase())}
+              reputation={reputationMap?.get(tx.from.toLowerCase())}
               explorerBase={chain.explorerUrl}
             />
-          ) : (
-            <span className="text-xs italic text-muted-foreground">Contract Create</span>
-          )}
-        </div>
+            <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground" />
+            {tx.to ? (
+              <AddressWithProfile
+                address={tx.to}
+                profile={addressProfiles?.get(tx.to.toLowerCase())}
+                reputation={reputationMap?.get(tx.to.toLowerCase())}
+                explorerBase={chain.explorerUrl}
+              />
+            ) : (
+              <span className="text-xs italic text-muted-foreground">Contract Create</span>
+            )}
+          </div>
+        )}
 
-        {/* Value + USD (desktop only) */}
-        {displayValue !== '0' && !tx.tokenTransfer && (
-          <span className="hidden flex-shrink-0 items-center gap-1 font-mono text-xs text-foreground/70 md:flex">
+        {/* Value + USD (container-aware: shown at full/lg container size) */}
+        {displayValue !== '0' && !tx.tokenTransfer && containerSize === 'full' && (
+          <span className="flex flex-shrink-0 items-center gap-1 font-mono text-xs text-foreground/70">
             {displayValue}
             {usdValue && (
               <span className="text-muted-foreground/60">({usdValue})</span>
@@ -425,12 +430,12 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
           </span>
         )}
 
-        {/* Timestamp */}
+        {/* Timestamp (container-aware: relative at xs/sm/md, full at lg) */}
         <span
-          className="flex-shrink-0 text-right text-xs text-muted-foreground"
+          className="flex-shrink-0 text-right text-xs text-muted-foreground whitespace-nowrap"
           title={fullDate}
         >
-          {relativeTime}
+          {containerSize === 'full' ? fullDate : relativeTime}
         </span>
 
         {/* Expand chevron */}
@@ -465,7 +470,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+              <div className={cn("grid gap-3 text-xs", containerSize === "xs" ? "grid-cols-1" : "grid-cols-2")}>
                 {/* From */}
                 <div>
                   <span className="font-medium text-muted-foreground">From</span>
@@ -543,7 +548,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
                 </div>
 
                 {/* Transaction hash — secondary, not prominent */}
-                <div className="sm:col-span-2">
+                <div className={containerSize !== "xs" ? "col-span-2" : ""}>
                   <span className="font-medium text-muted-foreground">Transaction Hash</span>
                   <div className="mt-0.5 flex items-center gap-1.5">
                     <a
@@ -572,7 +577,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
 
                 {/* Token transfer info */}
                 {tx.tokenTransfer && (
-                  <div className="sm:col-span-2">
+                  <div className={containerSize !== "xs" ? "col-span-2" : ""}>
                     <span className="font-medium text-muted-foreground">Token Transfer</span>
                     <p className="mt-0.5 text-foreground">
                       {(() => {
@@ -588,7 +593,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
 
                 {/* Decoded parameters */}
                 {tx.decodedData && (
-                  <div className="sm:col-span-2">
+                  <div className={containerSize !== "xs" ? "col-span-2" : ""}>
                     <span className="font-medium text-muted-foreground">Decoded Call</span>
                     <p className="mt-0.5 font-mono text-foreground">
                       {tx.decodedData.methodCall}
@@ -656,9 +661,10 @@ interface GroupSectionProps {
   methodLabels: Map<string, string>
   nativePrice: number
   trackedAddress: string
+  containerSize: CompactLevel
 }
 
-function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen = true, addressProfiles, reputationMap, methodLabels, nativePrice, trackedAddress }: GroupSectionProps) {
+function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen = true, addressProfiles, reputationMap, methodLabels, nativePrice, trackedAddress, containerSize }: GroupSectionProps) {
   const [open, setOpen] = useState(defaultOpen)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const Icon = group.icon
@@ -725,6 +731,7 @@ function GroupSection({ group, transactions, chainKey, onSelectTx, defaultOpen =
                     methodLabels={methodLabels}
                     nativePrice={nativePrice}
                     trackedAddress={trackedAddress}
+                    containerSize={containerSize}
                   />
                 ))}
               </AnimatePresence>
@@ -770,9 +777,10 @@ interface TransactionListProps {
   isLoading?: boolean
   compact?: boolean
   trackedAddress?: string
+  containerSize?: CompactLevel
 }
 
-export function TransactionList({ transactions, chainKey, isLoading, compact = false, trackedAddress = '' }: TransactionListProps) {
+export function TransactionList({ transactions, chainKey, isLoading, compact = false, trackedAddress = '', containerSize = 'full' }: TransactionListProps) {
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null)
   const [filter, setFilter] = useState<TxFilter>(DEFAULT_FILTER)
   const [searchQuery, setSearchQuery] = useState('')
@@ -954,6 +962,7 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
             methodLabels={methodLabels}
             nativePrice={nativePrice}
             trackedAddress={trackedAddress}
+            containerSize={containerSize}
           />
         ))}
       </div>
