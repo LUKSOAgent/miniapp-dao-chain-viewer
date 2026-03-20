@@ -163,8 +163,8 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
   const addressProfiles = useAddressProfiles(addresses)
 
   const summary = useMemo(
-    () => transaction ? generateTxSummary(transaction, trackedAddress, chain.nativeSymbol, addressProfiles) : null,
-    [transaction, trackedAddress, chain.nativeSymbol, addressProfiles]
+    () => transaction ? generateTxSummary(transaction, trackedAddress, chain.nativeSymbol, addressProfiles, chain.name) : null,
+    [transaction, trackedAddress, chain.nativeSymbol, addressProfiles, chain.name]
   )
 
   return (

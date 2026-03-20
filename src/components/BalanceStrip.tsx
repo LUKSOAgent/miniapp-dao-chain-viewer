@@ -95,7 +95,7 @@ export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
               />
               <span className="font-medium text-muted-foreground">
                 <span className="hidden sm:inline">{chain.name}:</span>
-                <span className="sm:hidden">{chain.name.slice(0, 1)}:</span>
+                <span className="sm:hidden">{chain.shortLabel}:</span>
               </span>
               {isLoading && formatted === null ? (
                 <span className="text-muted-foreground/50">…</span>

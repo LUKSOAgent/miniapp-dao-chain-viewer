@@ -138,7 +138,8 @@ export function generateTxSummary(
   tx: Transaction,
   monitoredAddress: string,
   nativeSymbol: string,
-  profiles?: ProfileMap
+  profiles?: ProfileMap,
+  chainName?: string
 ): TxSummaryResult {
   const isMonitored = (addr: string | null | undefined) =>
     addr ? isSameAddress(addr, monitoredAddress) : false
@@ -346,12 +347,12 @@ export function generateTxSummary(
 
     // No decoded data available — generic fallback
     if (selector.length >= 10) {
-      return { text: 'Transaction on LUKSO' }
+      return { text: `Transaction on ${chainName || 'this chain'}` }
     }
   }
 
   // ── Ultimate fallback ─────────────────────────────────────────────────
-  return { text: 'Transaction on LUKSO' }
+  return { text: `Transaction on ${chainName || 'this chain'}` }
 }
 
 /**
