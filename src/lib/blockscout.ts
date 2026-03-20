@@ -163,6 +163,16 @@ export interface BlockscoutAddressStats {
   implementation_address?: string | null
   exchange_rate: string | null
   block_number_balance_updated_at: number | null
+  /** Token metadata (present when address is a token contract) */
+  token?: {
+    name?: string | null
+    symbol?: string | null
+    type?: string | null
+    total_supply?: string | null
+    decimals?: string | null
+  } | null
+  /** Blockscout label tags */
+  labels?: Array<{ slug: string; name: string }> | null
 }
 
 /** Chain-level stats from /stats */

@@ -29,6 +29,7 @@ import { useTokenPortfolio } from '../hooks/useTokenPortfolio'
 import { useAddressWatchlist } from '../hooks/useAddressWatchlist'
 import { postToParent, subscribeToGridMessages } from '../lib/postMessage'
 import { useTheme } from './ThemeProvider'
+import { readHashState, writeHashState } from '../lib/hashState'
 
 function HeroHeader({ trackedAddress }: { trackedAddress: string }) {
   const [profile, setProfile] = useState<UPProfile | null>(null)
@@ -135,8 +136,11 @@ function StatusBar({ lastUpdated, isLoading, onRefresh, dataVersion }: { lastUpd
 }
 
 export function ChainViewer() {
-  const [activeTab, setActiveTab] = useState<TabKey>('lukso')
-  const [trackedAddress, setTrackedAddress] = useState<string>(AGENT_COUNCIL_ADDRESS)
+  // Restore state from URL hash on first render; hash takes priority over defaults
+  const initialHash = typeof window !== 'undefined' ? readHashState() : {}
+  const [activeTab, setActiveTab] = useState<TabKey>((initialHash.tab as TabKey) || 'lukso')
+  const [trackedAddress, setTrackedAddress] = useState<string>(initialHash.address || AGENT_COUNCIL_ADDRESS)
+  const [activeFilter, setActiveFilter] = useState<string>(initialHash.filter || '')
   const changeSourceRef = useRef<'init' | 'user' | 'message'>('init')
   const firstAddressRenderRef = useRef(true)
   const { setTheme } = useTheme()
@@ -183,6 +187,15 @@ export function ChainViewer() {
       postToParent({ type: 'NEW_TX', chain: event.chain, hash: event.hash, count: event.count })
     }
   }, [newTransactions])
+
+  // Sync current view state to URL hash
+  useEffect(() => {
+    writeHashState({
+      address: trackedAddress,
+      tab: activeTab,
+      ...(activeFilter ? { filter: activeFilter } : {}),
+    })
+  }, [trackedAddress, activeTab, activeFilter])
 
   const handleAddressChange = useCallback((address: string) => {
     updateTrackedAddress(address, 'user')

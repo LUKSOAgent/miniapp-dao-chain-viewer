@@ -1,10 +1,12 @@
 'use client';
 
 import { UPProfile } from '@/lib/agentCouncil';
+import { ReputationBadge, AddressReputation } from '@/components/ReputationBadge';
 
 interface Props {
   address: string;
   profile?: UPProfile | null;
+  reputation?: AddressReputation | null;
   explorerBase?: string;
   className?: string;
   showFull?: boolean;
@@ -15,7 +17,7 @@ function truncate(addr: string) {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
 }
 
-export function AddressWithProfile({ address, profile, explorerBase, className = '' }: Props) {
+export function AddressWithProfile({ address, profile, reputation, explorerBase, className = '' }: Props) {
   const displayName = profile?.name || truncate(address);
   const avatarUrl = profile?.avatar;
 
@@ -47,6 +49,9 @@ export function AddressWithProfile({ address, profile, explorerBase, className =
       <span className="truncate text-sm font-mono group-hover:text-white/90 transition-colors">
         {displayName}
       </span>
+      {reputation && (
+        <ReputationBadge reputation={reputation} maxBadges={2} />
+      )}
     </a>
   );
 }
