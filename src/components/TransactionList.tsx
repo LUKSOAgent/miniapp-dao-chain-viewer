@@ -15,6 +15,7 @@ import {
   Circle,
   FileCode,
   Filter,
+  Code2,
 } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { cn } from '../lib/utils'
@@ -314,6 +315,7 @@ interface TxRowProps {
 
 function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputationMap, methodLabels, nativePrice, trackedAddress, containerSize }: TxRowProps) {
   const [expanded, setExpanded] = useState(false)
+  const [showDevDetails, setShowDevDetails] = useState(false)
   const effectiveChainKey = (tx.chainKey ?? chainKey) as ChainKey
   const chain = CHAINS[effectiveChainKey]
   const txUrl = `${chain.explorerUrl}/tx/${tx.hash}`
@@ -444,7 +446,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
         />
       </button>
 
-      {/* Expanded detail */}
+      {/* Expanded detail — human-readable activity summary */}
       <AnimatePresence>
         {expanded && (
           <motion.div
@@ -454,171 +456,187 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="mx-2 mb-2 rounded-b-lg border border-t-0 border-gray-100 bg-gray-50/50 p-4 dark:border-dark-border/50 dark:bg-dark-bg/50">
-              {/* Human-readable summary heading */}
-              <div className="mb-3 pb-3 border-b border-gray-200 dark:border-dark-border">
-                <div className="flex items-center gap-2">
+            <div className="mx-2 mb-2 rounded-b-lg border border-t-0 border-gray-100 bg-gray-50/50 dark:border-dark-border/50 dark:bg-dark-bg/50">
+              {/* Summary card — what happened, in plain English */}
+              <div className="p-4 pb-3">
+                <div className="flex items-start gap-3">
                   <EventBadge eventType={tx.eventType} iconOnly />
-                  <h3 className="text-lg font-semibold text-foreground">
-                    {summary.text}
-                  </h3>
-                </div>
-                {summary.secondary && (
-                  <p className="mt-0.5 text-sm text-muted-foreground">
-                    {summary.secondary}
-                  </p>
-                )}
-              </div>
-
-              <div className={cn("grid gap-3 text-xs", containerSize === "xs" ? "grid-cols-1" : "grid-cols-2")}>
-                {/* From */}
-                <div>
-                  <span className="font-medium text-muted-foreground">From</span>
-                  <div className="mt-0.5">
-                    <AddressWithProfile
-                      address={tx.from}
-                      profile={addressProfiles?.get(tx.from?.toLowerCase() ?? '')}
-                      reputation={reputationMap?.get(tx.from?.toLowerCase() ?? '')}
-                      explorerBase={chain.explorerUrl}
-                    />
-                  </div>
-                </div>
-
-                {/* To */}
-                <div>
-                  <span className="font-medium text-muted-foreground">To</span>
-                  <div className="mt-0.5">
-                    {tx.to ? (
-                      <AddressWithProfile
-                        address={tx.to}
-                        profile={addressProfiles?.get(tx.to.toLowerCase())}
-                        reputation={reputationMap?.get(tx.to.toLowerCase())}
-                        explorerBase={chain.explorerUrl}
-                      />
-                    ) : (
-                      <span className="italic text-muted-foreground">Contract Creation</span>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-base font-semibold text-foreground leading-snug">
+                      {summary.text}
+                    </h3>
+                    {summary.secondary && (
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {summary.secondary}
+                      </p>
                     )}
-                  </div>
-                </div>
-
-                {/* Value + USD */}
-                <div>
-                  <span className="font-medium text-muted-foreground">Value</span>
-                  <p className="mt-0.5 font-mono text-foreground">
-                    {displayValue}
-                    {usdValue && (
-                      <span className="ml-1.5 text-muted-foreground/70">({usdValue})</span>
-                    )}
-                  </p>
-                </div>
-
-                {/* Status */}
-                <div>
-                  <span className="font-medium text-muted-foreground">Status</span>
-                  <p className="mt-0.5">
-                    {tx.status === 'ok' ? (
-                      <span className="text-emerald-500">✓ Success</span>
-                    ) : tx.status === 'error' ? (
-                      <span className="text-red-500">✗ Failed</span>
-                    ) : (
-                      <span className="text-muted-foreground">{tx.status ?? '—'}</span>
-                    )}
-                  </p>
-                </div>
-
-                {/* Block */}
-                <div>
-                  <span className="font-medium text-muted-foreground">Block</span>
-                  <p className="mt-0.5 font-mono text-foreground">
-                    {(() => {
-                        const n = Number(tx.blockNumber)
-                        return tx.blockNumber != null && !isNaN(n) && n !== 0
-                          ? n.toLocaleString()
-                          : tx.blockNumber != null
-                            ? String(tx.blockNumber)
-                            : '—'
-                      })()}
-                  </p>
-                </div>
-
-                {/* Timestamp */}
-                <div>
-                  <span className="font-medium text-muted-foreground">Timestamp</span>
-                  <p className="mt-0.5 text-foreground">{fullDate}</p>
-                </div>
-
-                {/* Transaction hash — secondary, not prominent */}
-                <div className={containerSize !== "xs" ? "col-span-2" : ""}>
-                  <span className="font-medium text-muted-foreground">Transaction Hash</span>
-                  <div className="mt-0.5 flex items-center gap-1.5">
-                    <a
-                      href={txUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="break-all font-mono text-xs text-muted-foreground/70 transition-colors hover:text-foreground"
-                    >
-                      {tx.hash}
-                    </a>
-                    <CopyHashButton hash={tx.hash} />
-                  </div>
-                </div>
-
-                {/* Method */}
-                {tx.method && (
-                  <div>
-                    <span className="font-medium text-muted-foreground">Method</span>
-                    <div className="mt-0.5 flex items-center gap-2">
-                      <p className="font-mono text-foreground">{tx.method}</p>
-                      <MethodBadge tx={tx} methodLabels={methodLabels} />
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      {/* Status pill */}
+                      {tx.status === 'ok' ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-500 font-medium">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          Confirmed
+                        </span>
+                      ) : tx.status === 'error' ? (
+                        <span className="inline-flex items-center gap-1 text-red-500 font-medium">
+                          <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                          Failed
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 font-medium">
+                          <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
+                          {tx.status ?? 'Pending'}
+                        </span>
+                      )}
+                      {/* Time */}
+                      <span title={fullDate}>{relativeTime}</span>
+                      {/* Value if non-zero */}
+                      {displayValue !== '0' && !tx.tokenTransfer && (
+                        <span className="font-mono font-medium text-foreground/80">
+                          {displayValue} {chain.nativeSymbol}
+                          {usdValue && <span className="ml-1 text-muted-foreground/60">({usdValue})</span>}
+                        </span>
+                      )}
                     </div>
                   </div>
-                )}
-
-                {/* Token transfer info */}
-                {tx.tokenTransfer && (
-                  <div className={containerSize !== "xs" ? "col-span-2" : ""}>
-                    <span className="font-medium text-muted-foreground">Token Transfer</span>
-                    <p className="mt-0.5 text-foreground">
-                      {(() => {
-                        const formattedAmount = formatTokenAmount(tx.tokenTransfer!.amount, tx.tokenTransfer!.decimals)
-                        return formattedAmount ? `${formattedAmount} ` : ''
-                      })()}
-                      {tx.tokenTransfer.tokenName ?? 'Unknown Token'}{' '}
-                      ({tx.tokenTransfer.tokenSymbol ?? '???'}) —{' '}
-                      {tx.tokenTransfer.tokenType}
-                    </p>
-                  </div>
-                )}
-
-                {/* Decoded parameters */}
-                {tx.decodedData && (
-                  <div className={containerSize !== "xs" ? "col-span-2" : ""}>
-                    <span className="font-medium text-muted-foreground">Decoded Call</span>
-                    <p className="mt-0.5 font-mono text-foreground">
-                      {tx.decodedData.methodCall}
-                    </p>
-                    {tx.decodedData.parameters.length > 0 && (
-                      <div className="mt-2 space-y-1 rounded border border-gray-200 bg-white p-2 dark:border-dark-border dark:bg-dark-card">
-                        {tx.decodedData.parameters.map((p, i) => (
-                          <div key={i} className="flex gap-2">
-                            <span className="font-medium text-muted-foreground">
-                              {p.name}
-                            </span>
-                            <span className="text-foreground/60">({p.type})</span>
-                            <span className="break-all font-mono text-foreground">
-                              {p.value}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
+                </div>
               </div>
 
-              {/* Footer actions */}
-              <div className="mt-3 flex items-center justify-between border-t border-gray-200 pt-3 dark:border-dark-border">
+              {/* Participants — From → To */}
+              <div className="mx-4 rounded-lg border border-gray-100 bg-white/60 dark:border-dark-border/30 dark:bg-dark-card/30 p-3">
+                <div className={cn("flex items-center text-xs", containerSize === "xs" ? "flex-col gap-2" : "gap-3")}>
+                  <div className="flex-1 min-w-0">
+                    <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">From</span>
+                    <div className="mt-0.5">
+                      <AddressWithProfile
+                        address={tx.from}
+                        profile={addressProfiles?.get(tx.from?.toLowerCase() ?? '')}
+                        reputation={reputationMap?.get(tx.from?.toLowerCase() ?? '')}
+                        explorerBase={chain.explorerUrl}
+                      />
+                    </div>
+                  </div>
+                  <ArrowRight className={cn("h-3.5 w-3.5 text-muted-foreground/50 shrink-0", containerSize === "xs" && "rotate-90")} />
+                  <div className="flex-1 min-w-0">
+                    <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">To</span>
+                    <div className="mt-0.5">
+                      {tx.to ? (
+                        <AddressWithProfile
+                          address={tx.to}
+                          profile={addressProfiles?.get(tx.to.toLowerCase())}
+                          reputation={reputationMap?.get(tx.to.toLowerCase())}
+                          explorerBase={chain.explorerUrl}
+                        />
+                      ) : (
+                        <span className="text-sm italic text-muted-foreground">New contract deployed</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Token transfer enrichment — shown prominently when present */}
+              {tx.tokenTransfer && (
+                <div className="mx-4 mt-2 rounded-lg border border-gray-100 bg-white/60 dark:border-dark-border/30 dark:bg-dark-card/30 p-3">
+                  <div className="flex items-center gap-2.5">
+
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground">
+                        {(() => {
+                          const formattedAmount = formatTokenAmount(tx.tokenTransfer!.amount, tx.tokenTransfer!.decimals)
+                          return formattedAmount ? `${formattedAmount} ` : ''
+                        })()}
+                        {tx.tokenTransfer.tokenName ?? 'Unknown Token'}
+                        {tx.tokenTransfer.tokenSymbol && (
+                          <span className="ml-1 text-muted-foreground">({tx.tokenTransfer.tokenSymbol})</span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Developer details — collapsed by default */}
+              {(tx.decodedData || tx.method) && (
+                <div className="mx-4 mt-2">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setShowDevDetails(!showDevDetails)
+                    }}
+                    className="flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground/70 hover:text-muted-foreground transition-colors"
+                  >
+                    <Code2 className="h-3 w-3" />
+                    <span>Developer Details</span>
+                    <ChevronDown className={cn("h-3 w-3 transition-transform", showDevDetails && "rotate-180")} />
+                  </button>
+                  <AnimatePresence>
+                    {showDevDetails && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.15 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-2 space-y-2 text-xs">
+                          {/* Method */}
+                          {tx.method && (
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium text-muted-foreground shrink-0">Method</span>
+                              <code className="font-mono text-foreground/70 truncate">{tx.method}</code>
+                              <MethodBadge tx={tx} methodLabels={methodLabels} />
+                            </div>
+                          )}
+                          {/* Block */}
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-muted-foreground shrink-0">Block</span>
+                            <code className="font-mono text-foreground/70">
+                              {(() => {
+                                const n = Number(tx.blockNumber)
+                                return tx.blockNumber != null && !isNaN(n) && n !== 0
+                                  ? n.toLocaleString()
+                                  : '—'
+                              })()}
+                            </code>
+                          </div>
+                          {/* Tx hash */}
+                          <div>
+                            <span className="font-medium text-muted-foreground">Tx Hash</span>
+                            <div className="mt-0.5 flex items-center gap-1">
+                              <code className="break-all font-mono text-[10px] text-foreground/50">{tx.hash}</code>
+                              <CopyHashButton hash={tx.hash} />
+                            </div>
+                          </div>
+                          {/* Decoded call */}
+                          {tx.decodedData && (
+                            <div>
+                              <span className="font-medium text-muted-foreground">Decoded Call</span>
+                              <code className="mt-0.5 block font-mono text-[10px] text-foreground/60 break-all">
+                                {tx.decodedData.methodCall}
+                              </code>
+                              {tx.decodedData.parameters.length > 0 && (
+                                <div className="mt-1.5 space-y-1 rounded border border-gray-200 bg-white p-2 dark:border-dark-border dark:bg-dark-card text-[10px]">
+                                  {tx.decodedData.parameters.map((p, i) => (
+                                    <div key={i} className="flex gap-1.5 flex-wrap">
+                                      <span className="font-medium text-muted-foreground">{p.name}</span>
+                                      <span className="text-foreground/40">({p.type})</span>
+                                      <span className="break-all font-mono text-foreground/60">{p.value}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+
+              {/* Footer — explorer link + hash link (no more "Full Decode" button as primary action) */}
+              <div className="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-dark-border/50 px-4 py-2.5">
                 <a
                   href={txUrl}
                   target="_blank"
@@ -630,15 +648,19 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
                   <ExternalLink className="h-3 w-3" />
                 </a>
 
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onSelect(tx)
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-foreground transition-all hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border"
-                >
-                  Full Decode →
-                </button>
+                <div className="flex items-center gap-2">
+                  <CopyHashButton hash={tx.hash} />
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onSelect(tx)
+                    }}
+                    className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+                  >
+                    <Code2 className="h-3 w-3" />
+                    Raw data
+                  </button>
+                </div>
               </div>
             </div>
           </motion.div>
