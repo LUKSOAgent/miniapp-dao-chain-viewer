@@ -17,6 +17,7 @@ export const CHAINS = {
     logo: '/chains/lukso.svg',
     /** Native token symbol */
     nativeSymbol: 'LYX',
+    shortLabel: 'LYX',
   },
   ethereum: {
     /** EVM chain ID: Ethereum Mainnet */
@@ -29,6 +30,7 @@ export const CHAINS = {
     explorerUrl: 'https://eth.blockscout.com',
     logo: '/chains/ethereum.svg',
     nativeSymbol: 'ETH',
+    shortLabel: 'ETH',
   },
   base: {
     /** EVM chain ID: Base Mainnet */
@@ -41,6 +43,7 @@ export const CHAINS = {
     explorerUrl: 'https://base.blockscout.com',
     logo: '/chains/base.svg',
     nativeSymbol: 'ETH',
+    shortLabel: 'BASE',
   },
 } as const
 
