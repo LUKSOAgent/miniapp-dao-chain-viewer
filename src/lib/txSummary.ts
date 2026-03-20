@@ -72,7 +72,8 @@ function formatAmount(
 
   if (whole === 0n && fracStr === '') return '< 0.0001'
   if (whole === 0n) return `0.${fracStr}`
-  if (fracStr === '') return whole.toLocaleString()
+  // Always show at least one decimal digit for consistency with the portfolio panel (PR #24)
+  if (fracStr === '') return `${whole.toLocaleString()}.0`
   return `${whole.toLocaleString()}.${fracStr}`
 }
 
@@ -145,6 +146,17 @@ export function generateTxSummary(
   // ── Contract creation ─────────────────────────────────────────────────
   if (tx.eventType === 'contract-creation' || !tx.to) {
     return { text: 'Deployed a contract' }
+  }
+
+  // ── LSP7 / LSP8 with missing tokenTransfer data ───────────────────────
+  // Guard: if the event type indicates a token transfer but tokenTransfer is null
+  // (e.g. indexer hasn't resolved the token yet), return a meaningful fallback
+  // rather than silently falling through to the generic "Transaction on LUKSO".
+  if (
+    (tx.eventType === 'lsp7-transfer' || tx.eventType === 'lsp8-transfer') &&
+    !tx.tokenTransfer
+  ) {
+    return { text: 'Token transfer', secondary: undefined }
   }
 
   // ── LSP7 Token Transfer ───────────────────────────────────────────────
@@ -249,7 +261,10 @@ export function generateTxSummary(
       }
     }
 
-    // Check raw_input for key patterns
+    // Check raw_input for key patterns — used for setDataBatch() calls where
+    // Blockscout may not decode the ABI parameters. The raw calldata embeds
+    // ERC725Y keys as 32-byte hex words, so prefix-matching against the
+    // serialized hex string is intentional (not a loose substring check).
     const rawInput = (tx.raw_input || '').toLowerCase()
     for (const { prefix, label } of DATA_KEY_LABELS) {
       if (rawInput.includes(prefix.toLowerCase())) {
