@@ -245,6 +245,7 @@ export function ActivityChart({ data, isLoading }: ActivityChartProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.4 }}
+          style={{ overflow: 'hidden', width: '100%' }}
         >
           <ResponsiveContainer width="100%" height={300}>
             <AreaChart data={formattedData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>

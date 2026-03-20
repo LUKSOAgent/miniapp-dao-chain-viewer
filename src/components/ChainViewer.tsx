@@ -17,7 +17,7 @@ import { ChainTabs } from './ChainTabs'
 import type { TabKey } from './ChainTabs'
 import { TransactionList } from './TransactionList'
 import { NetworkStats } from './NetworkStats'
-import { HeatmapCalendar } from './HeatmapCalendar'
+import { ContributionGrid } from './ContributionGrid'
 import { AgentCouncilPanel } from './AgentCouncilPanel'
 import { AddressSearch } from './AddressSearch'
 import { AddressBookmarks } from './AddressBookmarks'
@@ -136,10 +136,17 @@ function StatusBar({ lastUpdated, isLoading, onRefresh, dataVersion }: { lastUpd
   )
 }
 
+const VALID_TABS: TabKey[] = ['all', 'lukso', 'ethereum', 'base']
+
+function sanitizeTab(tab: string | undefined): TabKey {
+  if (tab && VALID_TABS.includes(tab as TabKey)) return tab as TabKey
+  return 'lukso'
+}
+
 export function ChainViewer() {
   // Restore state from URL hash on first render; hash takes priority over defaults
   const initialHash = typeof window !== 'undefined' ? readHashState() : {}
-  const [activeTab, setActiveTab] = useState<TabKey>((initialHash.tab as TabKey) || 'lukso')
+  const [activeTab, setActiveTab] = useState<TabKey>(sanitizeTab(initialHash.tab))
   const [trackedAddress, setTrackedAddress] = useState<string>(initialHash.address || AGENT_COUNCIL_ADDRESS)
   const [activeFilter, setActiveFilter] = useState<string>(initialHash.filter || '')
   const changeSourceRef = useRef<'init' | 'user' | 'message'>('init')
@@ -272,7 +279,7 @@ export function ChainViewer() {
 
       <ActivityChart data={dailyActivity} isLoading={isLoading && dailyActivity.length === 0} />
 
-      <HeatmapCalendar transactions={transactions} activeChain={activeTab} isLoading={isLoading && transactions.lukso.length === 0} />
+      <ContributionGrid transactions={transactions} activeChain={activeTab === 'all' ? 'all' : activeTab} isLoading={isLoading && transactions.lukso.length === 0} />
 
       <div className="space-y-4">
         <ChainTabs activeTab={activeTab} onTabChange={setActiveTab} txCounts={txCounts} />

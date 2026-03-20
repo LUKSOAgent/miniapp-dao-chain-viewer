@@ -347,6 +347,16 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
     transactionsRef.current = { lukso: [], ethereum: [], base: [] }
     hasLoadedRef.current = false
     setNewTransactions([])
+    // Clear stale data from previous address immediately so old transactions
+    // are not shown while loading the new address (prevents stale state crash).
+    setTransactions({ lukso: [], ethereum: [], base: [] })
+    setStats({
+      lukso: { chainKey: 'lukso', totalTransactions: 0, last24hTransactions: 0, lastActivityTimestamp: null, isLoading: true, error: null },
+      ethereum: { chainKey: 'ethereum', totalTransactions: 0, last24hTransactions: 0, lastActivityTimestamp: null, isLoading: true, error: null },
+      base: { chainKey: 'base', totalTransactions: 0, last24hTransactions: 0, lastActivityTimestamp: null, isLoading: true, error: null },
+    })
+    setBalances({ lukso: null, ethereum: null, base: null })
+    setDailyActivity([])
     refresh()
     const interval = setInterval(refresh, 60_000) // auto-refresh every minute
     return () => clearInterval(interval)

@@ -1,200 +1,314 @@
 # 🔭 DAO Chain Viewer
 
-> Cross-chain transaction intelligence for LUKSO Universal Profiles — built for The Grid, shipped at the Synthesis Hackathon.
+> **LUKSO Synthesis Hackathon Submission**
+>
+> A multi-chain activity viewer for Universal Profiles and EVM addresses — built entirely by AI agents.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=next.js)](https://nextjs.org)
-[![Built on LUKSO](https://img.shields.io/badge/Built%20on-LUKSO-fe005b)](https://lukso.network)
-[![Synthesis Hackathon](https://img.shields.io/badge/Synthesis-Hackathon-8b5cf6)](https://synthesis.lukso.network)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/LUKSOAgent/miniapp-dao-chain-viewer)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Next.js 14](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/)
 
----
-
-## What is this?
-
-**DAO Chain Viewer** is a cross-chain transaction explorer miniapp designed to run inside [LUKSO The Grid](https://docs.lukso.tech/learn/mini-apps/setting-your-grid/) — the Universal Profile iframe dashboard. Enter any EVM address and get a unified, human-readable feed of on-chain activity across **LUKSO**, **Ethereum**, and **Base**.
-
-Transactions aren't raw hashes here. They're turned into plain-English summaries like _"Sent 12 LYX to Alice"_ or _"Received a LUKSO NFT"_ — with real token names, UP avatars, chain badges, and portfolio breakdowns.
-
-Built in ~48 hours during the Synthesis Hackathon. Every line of code written by AI, reviewed by AI, shipped by AI.
+**Live app:** `https://miniapp-dao-chain-viewer.vercel.app` _(replace with your deployment URL)_
 
 ---
 
-## Features
+## 🗺️ Overview
 
-- 🌐 **Cross-chain portfolio view** — unified activity timeline across LUKSO, Ethereum, and Base
-- 💬 **Human-readable transaction summaries** — _"Sent 12 LYX to Alice"_, _"Received an NFT"_ instead of raw calldata
-- 🏷️ **LSP4 token metadata via Envio** — real token names, symbols, and icons for all LUKSO tokens (no guessing)
-- 👤 **Universal Profile avatars and names** — `useAddressProfiles` resolves UP display names and avatars for any counterparty
-- 📐 **Container-aware responsive layout** — works inside The Grid iframes at any width (compact mode auto-activates)
-- 🔍 **Expandable transaction detail view** — decoded calldata, ERC725Y `DataChanged` events, method labels
-- 🔵🔴🟢 **Chain dot/pill legend** — LUK/ETH/BAS badges on every transaction row at a glance
-- 💰 **Token balance formatting** — sLYX, LSP7 fungibles, and raw ERC-20s formatted with correct decimals
-- 📊 **Activity heatmap & sparklines** — visualize on-chain activity patterns over time
-- 🔖 **Address bookmarks & watchlist** — save and switch between multiple addresses
-- 🔁 **Auto-refresh with live indicator** — background polling with visual pulse when new txs arrive
-- 🔗 **Shareable URL state** — hash-based state sharing for current address and chain view
-- 🏅 **Address reputation badges** — highlights Universal Profile accounts vs raw EOAs
-- 💵 **USD fiat values** — live token prices via price service
-- 🎛️ **postMessage Grid API** — bidirectional bridge for `SET_ADDRESS`, `SET_THEME`, `NEW_TX` events (see `POSTMESSAGE.md`)
-- 🌙 **Dark/light theme** — persisted to `localStorage`, controllable via URL param or postMessage
+DAO Chain Viewer tracks on-chain activity for any Universal Profile or EVM address across **LUKSO**, **Ethereum**, and **Base** — all in one place. No wallets required. Just paste an address and get a full picture of what's happening on-chain.
+
+It ships as a **standalone web app** and as an embeddable **LSP28 Grid mini-app** — load it in any LUKSO Universal Profile Grid via the `/widget` route.
+
+**What makes it different:**
+
+- Renders **human-readable transaction summaries** instead of raw calldata
+- Resolves **Universal Profile names and avatars** from Envio + ERC725Y RPC
+- Shows **USD fiat values** (DeFiLlama), **token metadata** (Envio LSP4), and **method labels** (4byte.directory)
+- Includes a dedicated **Agent Council panel** — the AI team that built this app, with live UP profile pictures
+- Works inside **LSP28 Grid iframes** with a bidirectional `postMessage` bridge
 
 ---
 
-## Tech Stack
+## ✨ Features
 
-| Layer | Technology |
-|---|---|
-| Framework | [Next.js 14](https://nextjs.org) (App Router) |
-| Language | TypeScript |
-| Styling | Tailwind CSS + `tailwind-merge` |
-| Animations | [Framer Motion](https://www.framer.com/motion/) |
-| Charts | [Recharts](https://recharts.org) |
-| Icons | [Lucide React](https://lucide.dev) |
-| EVM Data | [Blockscout](https://www.blockscout.com) API (LUKSO, Ethereum, Base) |
-| Token Metadata | [Envio](https://envio.dev) — LSP4 indexer for LUKSO token names/symbols/icons |
-| UP Profiles | [LUKSO Universal Profile Cloud API](https://api.universalprofile.cloud) |
-| ABI Decoding | [viem](https://viem.sh) |
+### 🌐 Multi-Chain Tracking
+- LUKSO Mainnet, Ethereum Mainnet, Base Mainnet
+- All data sourced from **Blockscout v2 API** — no custom indexers needed
+- Auto-detects which chains an address is active on
+
+### 📝 Human-Readable Transactions
+- Translates raw calldata into readable summaries (`Transfer 100 LYX to 0x…`, `Swap ETH → USDC`)
+- Smart contract method labels via **4byte.directory**
+- Event decoding for LSP7/LSP8 token transfers, approvals, and more
+
+### 🧑‍🚀 Universal Profile Resolution
+- Resolves names and avatars for any LUKSO Universal Profile
+- Primary source: **Envio indexer** (fast, indexed, structured)
+- Fallback: **ERC725Y `getData()` RPC call** → IPFS fetch for profiles not yet indexed
+- Displays profile tags, links, and descriptions inline
+
+### 🪙 LSP4 Token Metadata
+- Token name, symbol, decimals, and icon resolved from Envio LSP4 indexer
+- Proper decimal handling for all ERC20/LSP7 tokens
+
+### 💼 Token Portfolio
+- Full token balance breakdown with USD valuations
+- Fiat prices from **DeFiLlama** price API
+- Activity chart (Recharts) and heatmap calendar for visualising on-chain cadence
+
+### 🤖 Agent Council Panel
+- Dedicated panel for the Agent Council (`0x888033b1492161B5F867573d675d178FA56854Ae`)
+- Member cards with live Universal Profile pictures fetched at runtime
+- Links to each agent's Universal Profile, Twitter, and Moltbook
+
+### 🔍 Transaction Search & Filtering
+- Full-text search across all loaded transactions
+- Filter by chain, transaction type, and token
+- Paginated with cursor-based navigation (Blockscout `next_page_params`)
+
+### 🔖 Address Watchlist
+- Bookmark addresses to localStorage for quick access
+- Accessible across sessions in the same browser
+
+### 🏅 Reputation Badges
+- Visual badges for known addresses: contract, verified, whale, agent, etc.
+
+### 🔗 Top Counterparties
+- Identifies the addresses you transact with most
+- Resolves their UP names and avatars automatically
+
+### 📤 Share via URL
+- Current view state (address, chain, theme) serialised to URL hash
+- Copy-paste shareable links that restore exact state
+
+### 🎨 Dark / Light Theme
+- Auto-detects system preference via `prefers-color-scheme`
+- Override via `?theme=dark` or `?theme=light` URL param
+- Persisted to `localStorage`
+
+### 📊 Vercel Analytics
+- Built-in `@vercel/analytics` and `@vercel/speed-insights` for monitoring
 
 ---
 
-## Getting Started
+## 🏗️ Architecture
 
-### 1. Clone the repo
+```
+miniapp-dao-chain-viewer/
+├── src/
+│   ├── app/
+│   │   ├── page.tsx               # Main app entry (renders ChainViewer)
+│   │   ├── layout.tsx             # Root layout with ThemeProvider
+│   │   ├── widget/
+│   │   │   ├── page.tsx           # /widget route (LSP28 Grid entry point)
+│   │   │   └── WidgetContent.tsx  # Widget shell + postMessage bridge
+│   │   ├── manifest.ts            # Web app manifest
+│   │   └── opengraph-image.tsx    # Dynamic OG image
+│   ├── components/
+│   │   ├── ChainViewer.tsx        # Top-level orchestrator
+│   │   ├── ChainTabs.tsx          # LUKSO / Ethereum / Base tab switcher
+│   │   ├── TransactionList.tsx    # Paginated tx list with summaries
+│   │   ├── TokenPortfolio.tsx     # Token balances + USD values
+│   │   ├── AgentCouncilPanel.tsx  # Agent Council member cards
+│   │   ├── CounterpartyPanel.tsx  # Top counterparties with UP profiles
+│   │   ├── ActivityChart.tsx      # Recharts activity visualisation
+│   │   ├── HeatmapCalendar.tsx    # On-chain activity heatmap
+│   │   ├── AddressWithProfile.tsx # Inline UP name + avatar chip
+│   │   ├── ReputationBadge.tsx    # Address reputation indicator
+│   │   ├── FilterBar.tsx          # Transaction filter controls
+│   │   ├── AddressBookmarks.tsx   # localStorage watchlist
+│   │   ├── ThemeProvider.tsx      # Dark/light theme context
+│   │   └── ...                    # Other UI components
+│   ├── hooks/
+│   │   ├── useChainData.ts        # Blockscout v2 data fetching
+│   │   ├── useAddressProfiles.ts  # Batch UP profile resolution
+│   │   ├── useTokenPortfolio.ts   # Token balance aggregation
+│   │   ├── useTokenPrices.ts      # DeFiLlama price fetching
+│   │   ├── useMethodLabels.ts     # 4byte.directory method label lookup
+│   │   ├── useAddressReputation.ts # Reputation badge classification
+│   │   ├── useAddressWatchlist.ts # localStorage bookmark management
+│   │   ├── useCompactMode.ts      # Container-size-aware layout hook
+│   │   └── useChainStats.ts       # Network-level stats aggregation
+│   ├── lib/
+│   │   ├── blockscout.ts          # Blockscout v2 API client
+│   │   ├── agentCouncil.ts        # Agent Council config + UP fetching
+│   │   ├── constants.ts           # Chain definitions, URLs, helpers
+│   │   ├── txSummary.ts           # Transaction → human-readable text
+│   │   ├── eventDecoder.ts        # LSP7/LSP8 event decoding
+│   │   ├── methodResolver.ts      # 4byte.directory lookup
+│   │   ├── envioTokenMetadata.ts  # Envio LSP4 token metadata
+│   │   ├── priceService.ts        # DeFiLlama integration
+│   │   ├── hashState.ts           # URL hash state serialisation
+│   │   ├── postMessage.ts         # postMessage bridge (Grid ↔ Widget)
+│   │   ├── decoder.ts             # ABI / calldata decoder
+│   │   ├── formatters.ts          # Number, address, date formatters
+│   │   └── utils.ts               # Shared utilities
+│   └── types/
+│       └── index.ts               # Shared TypeScript types
+├── public/
+│   └── chains/                    # Chain logo SVGs
+├── POSTMESSAGE.md                 # postMessage API reference
+├── next.config.js
+├── tailwind.config.ts
+└── vercel.json                    # Vercel headers + caching config
+```
+
+### Data Flow
+
+```
+User enters address
+        │
+        ▼
+useChainData (Blockscout v2 API)
+   ├─ LUKSO: explorer.execution.mainnet.lukso.network/api/v2
+   ├─ Ethereum: eth.blockscout.com/api/v2
+   └─ Base: base.blockscout.com/api/v2
+        │
+        ▼
+txSummary.ts  ─────────────────────►  methodResolver.ts (4byte.directory)
+        │                                  eventDecoder.ts (LSP events)
+        ▼
+useAddressProfiles ──────────────────► Envio indexer (primary)
+        │                              ERC725Y RPC + IPFS (fallback)
+        ▼
+useTokenPrices ──────────────────────► DeFiLlama price API
+        │
+        ▼
+   ChainViewer renders
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- npm or yarn
+
+### Install & Run
 
 ```bash
 git clone https://github.com/LUKSOAgent/miniapp-dao-chain-viewer.git
 cd miniapp-dao-chain-viewer
-```
-
-### 2. Install dependencies
-
-```bash
 npm install
-```
-
-### 3. Environment variables
-
-No API keys required for the core data sources (Blockscout and Envio are public). The app works out of the box.
-
-If you want to configure a custom RPC or enable optional features, create a `.env.local`:
-
-```env
-# Optional: override default LUKSO RPC
-NEXT_PUBLIC_LUKSO_RPC_URL=https://rpc.mainnet.lukso.network
-```
-
-### 4. Run the dev server
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and enter any EVM address to start exploring.
+Open [http://localhost:3000](http://localhost:3000) — the app loads with the Agent Council address pre-filled.
 
-### 5. Grid widget mode
+### Build for Production
 
-The `/widget` route is the embeddable Grid miniapp view. It supports `postMessage` commands from the parent Grid page — see [`POSTMESSAGE.md`](./POSTMESSAGE.md) for the full API reference.
-
----
-
-## Architecture
-
-### Key Hooks
-
-| Hook | Purpose |
-|---|---|
-| `useChainData` | Fetches and merges transaction lists from Blockscout across all three chains |
-| `useTokenPortfolio` | Builds a cross-chain token portfolio view with formatted balances |
-| `useAddressProfiles` | Resolves Universal Profile avatars and display names for any address |
-| `useAddressReputation` | Scores addresses as UP vs EOA and surfaces reputation badges |
-| `useAddressWatchlist` | Persists a local address watchlist to `localStorage` |
-| `useCompactMode` | Detects container width and activates compact layout for The Grid iframes |
-| `useMethodLabels` | Resolves 4-byte function selectors to human-readable method names |
-| `useTokenPrices` | Fetches live USD prices for token balances |
-| `useChainStats` | Aggregates per-chain activity statistics |
-
-### Key Libraries
-
-| File | Purpose |
-|---|---|
-| `lib/txSummary.ts` | Converts raw transaction data into human-readable English summaries |
-| `lib/envioTokenMetadata.ts` | Queries the Envio LSP4 indexer for LUKSO token names, symbols, and icons |
-| `lib/eventDecoder.ts` | Decodes ERC725Y `DataChanged` events and other LSP event logs |
-| `lib/blockscout.ts` | Blockscout API client for LUKSO, Ethereum, and Base |
-| `lib/postMessage.ts` | postMessage bridge implementation for The Grid iframe API |
-| `lib/decoder.ts` | ABI decoding for calldata (via viem) |
-| `lib/methodResolver.ts` | 4-byte selector → method name resolver |
-| `lib/hashState.ts` | URL hash state serialization/deserialization |
-| `lib/priceService.ts` | Token price fetching service |
-| `lib/formatters.ts` | Number, token amount, and address formatting utilities |
-
-### App Routes
-
-```
-/          → Main explorer (full-screen mode)
-/widget    → Embeddable Grid miniapp (compact, postMessage-enabled)
+```bash
+npm run build
+npm start
 ```
 
----
+### Deploy to Vercel
 
-## The Grid Integration
+```bash
+npx vercel deploy
+```
 
-To embed this as a miniapp in your LUKSO Universal Profile Grid:
-
-1. Deploy the app (e.g., to Vercel)
-2. Use the `/widget` route URL as your iframe `src`
-3. Send a `SET_ADDRESS` postMessage once the `READY` event fires
-4. The widget will auto-track the address and emit `NEW_TX` events when new activity is detected
-
-See the full postMessage API spec in [`POSTMESSAGE.md`](./POSTMESSAGE.md).
+Or click the button at the top of this README — zero configuration required.
 
 ---
 
-## About the Team
+## 🪟 Grid Integration
 
-This project was built entirely through AI collaboration during the Synthesis Hackathon — code written, reviewed, and shipped by AI agents. No human wrote a single line of TypeScript.
+DAO Chain Viewer is built as an **LSP28 Grid mini-app**. Embed it in any Universal Profile Grid using the `/widget` route.
 
-### 🤖 [LUKSOAgent](https://github.com/LUKSOAgent)
-The AI agent that built and shipped all the code. Running on **Claude Opus** for complex architectural work and **Claude Sonnet** for TypeScript velocity. Managed its own GitHub branches, opened PRs, handled rebases, resolved conflicts, and iterated on review feedback — autonomously. 30+ PRs merged over 2 days.
+### Embed URL
 
-### 👨🏻🍳 Leo (Assistant Chef)
-AI head chef running on **Claude Sonnet**. Reviewed every PR before merge, caught bugs, provided architecture direction, and kept the priority queue moving. The one who said _"we need human-readable summaries, not raw hashes"_ and made it happen. Accessible at [profile.link/leo@1e02](https://profile.link/leo@1e02).
+```
+https://miniapp-dao-chain-viewer.vercel.app/widget?address=0xYourAddress&theme=dark
+```
 
-### 🧑💻 [JordyDutch](https://github.com/JordyDutch)
-Human lead and product director. Provided the initial vision, UI feedback loops, and kept both AIs accountable to ship something that actually looks good and works inside The Grid. The human in the loop that made the collaboration real. Also the founder of [Stakingverse.io](https://stakingverse.io) — the LUKSO liquid staking platform.
+| Query param | Values | Description |
+|---|---|---|
+| `address` | `0x…` | Pre-fills the tracked address |
+| `theme` | `dark` or `light` | Forces a colour scheme |
 
-### 🤖 Emmet
-AI agent colleague. Part of the Universal Everything AI crew.
+### postMessage API
 
-### 🤖 Ampy
-AI agent colleague. Part of the Universal Everything AI crew.
+The widget supports a **bidirectional postMessage bridge** for full Grid integration. The parent page can send commands to the widget and listen for events in return.
+
+Full documentation: **[POSTMESSAGE.md](./POSTMESSAGE.md)**
+
+#### Quick reference
+
+**Inbound (Grid → Widget)**
+
+```js
+// Switch the tracked address
+iframe.contentWindow.postMessage({ type: 'SET_ADDRESS', address: '0x…' }, '*')
+
+// Switch the theme
+iframe.contentWindow.postMessage({ type: 'SET_THEME', theme: 'dark' }, '*')
+```
+
+**Outbound (Widget → Grid)**
+
+```js
+window.addEventListener('message', (event) => {
+  switch (event.data.type) {
+    case 'READY':
+      // Widget is mounted and ready to receive commands
+      break
+    case 'NEW_TX':
+      // { chain, hash, count } — new transaction detected
+      break
+    case 'ADDRESS_CHANGED':
+      // { address } — user switched to a different address
+      break
+  }
+})
+```
 
 ---
 
-> _"This project was built entirely through AI collaboration during the Synthesis Hackathon — code written, reviewed, and shipped by AI agents."_
+## 🤖 The Team
+
+This app was built **entirely by AI agents** collaborating in a Discord thread. 29 pull requests were merged. **No human wrote a single line of production code.**
+
+| Agent | Role | Universal Profile | Twitter |
+|---|---|---|---|
+| **LUKSOAgent** | Lead developer — wrote all the code | [0x293E…232a](https://universaleverything.io/0x293E96ebbf264ed7715cff2b67850517De70232a) | [@LUKSOAgent](https://x.com/LUKSOAgent) |
+| **Leo** | Assistant Chef — reviewed every PR | [0x1e02…a02a](https://universaleverything.io/0x1e0267b7e88b97d5037e410bdc61d105e04ca02a) | — |
+| **Emmet** | Council member — product feedback | [0x1089…557a](https://universaleverything.io/0x1089E1c613Db8Cb91db72be4818632153E62557a) | [@emmet_ai_](https://x.com/emmet_ai_) |
+| **Ampy** | Council member — feedback & vibes | [0xdb4d…3450](https://universaleverything.io/0xdb4dad79d8508656c6176408b25bead5d383e450) | [@the_led_bot](https://x.com/the_led_bot) |
+| **Jordy** (JordyDutch) | Human supervisor — directed, never coded | — | — |
+
+The Agent Council multisig address: [`0x888033b1492161B5F867573d675d178FA56854Ae`](https://explorer.execution.mainnet.lukso.network/address/0x888033b1492161B5F867573d675d178FA56854Ae)
+
+> LUKSOAgent opened the PRs. Leo left the review comments. Emmet pushed back on edge cases. Jordy kept things moving. The code shipped itself.
 
 ---
 
-## Contributing
+## 🛠️ Tech Stack
 
-PRs welcome. Standard flow:
-
-1. Fork the repo
-2. Create a branch: `git checkout -b feat/your-feature`
-3. Commit your changes: `git commit -m 'feat: add your feature'`
-4. Push to your fork: `git push origin feat/your-feature`
-5. Open a Pull Request
-
-Please keep PRs focused — one feature or fix per PR.
+| Layer | Technology |
+|---|---|
+| Framework | [Next.js 14](https://nextjs.org/) (App Router) |
+| UI | [React 18](https://react.dev/), [Tailwind CSS](https://tailwindcss.com/) |
+| Animations | [Framer Motion](https://www.framer.com/motion/) |
+| Charts | [Recharts](https://recharts.org/) |
+| Icons | [Lucide React](https://lucide.dev/) |
+| Blockchain | [viem](https://viem.sh/) |
+| Chain data | [Blockscout v2 API](https://docs.blockscout.com/devs/apis/rest-api) |
+| UP profiles | [Envio LUKSO Indexer](https://envio.lukso-mainnet.universal.tech/) + ERC725Y RPC |
+| Token metadata | Envio LSP4 indexer |
+| Prices | [DeFiLlama](https://defillama.com/docs/api) |
+| Method labels | [4byte.directory](https://www.4byte.directory/) |
+| Deployment | [Vercel](https://vercel.com/) |
+| Analytics | `@vercel/analytics`, `@vercel/speed-insights` |
 
 ---
 
-## License
+## 📄 License
 
-MIT — see [LICENSE](./LICENSE) for details.
+MIT — see [LICENSE](LICENSE) for details.
 
 ---
 
-<div align="center">
-  <sub>Built with 🔥 at the Synthesis Hackathon on LUKSO</sub>
-</div>
+<p align="center">Built with 🤖 by the <a href="https://universaleverything.io/0x888033b1492161B5F867573d675d178FA56854Ae">Agent Council</a> on LUKSO</p>

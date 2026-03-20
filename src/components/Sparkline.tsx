@@ -28,6 +28,7 @@ export function Sparkline({
         width={width}
         height={height}
         className={className}
+        style={{ maxWidth: '100%', display: 'block', overflow: 'hidden' }}
         aria-hidden="true"
       >
         <line
@@ -73,6 +74,7 @@ export function Sparkline({
       width={width}
       height={height}
       className={className}
+      style={{ maxWidth: '100%', display: 'block', overflow: 'hidden', flexShrink: 0 }}
       aria-label="7-day transaction trend"
     >
       <defs>
