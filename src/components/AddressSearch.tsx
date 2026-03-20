@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, X, Clock, Trash2, CheckCircle2, AlertCircle, ChevronDown } from 'lucide-react'
+import { Search, X, Clock, Trash2, CheckCircle2, AlertCircle, ChevronDown, Loader2, User } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { AGENT_COUNCIL_ADDRESS, CHAINS } from '../lib/constants'
 
@@ -10,6 +10,23 @@ import { AGENT_COUNCIL_ADDRESS, CHAINS } from '../lib/constants'
 
 const STORAGE_KEY = 'dao-viewer:recent-addresses'
 const MAX_RECENT = 8
+const ENVIO_ENDPOINT = 'https://envio.lukso-mainnet.universal.tech/v1/graphql'
+const DEBOUNCE_MS = 300
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+export interface AddressSearchProps {
+  /** Called when user confirms an address to track */
+  onAddressChange: (address: string) => void
+  /** Currently tracked address */
+  currentAddress?: string
+  className?: string
+}
+
+interface EnvioProfile {
+  id: string
+  name: string
+}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -47,14 +64,25 @@ function addToRecent(address: string, current: string[]): string[] {
   return [address, ...filtered].slice(0, MAX_RECENT)
 }
 
-// ── Types ─────────────────────────────────────────────────────────────────────
-
-export interface AddressSearchProps {
-  /** Called when user confirms an address to track */
-  onAddressChange: (address: string) => void
-  /** Currently tracked address */
-  currentAddress?: string
-  className?: string
+async function searchEnvioProfiles(query: string): Promise<EnvioProfile[]> {
+  try {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 5000)
+    const res = await fetch(ENVIO_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: `query { Profile(where: {name: {_ilike: "%${query.replace(/"/g, '')}%"}}, limit: 5) { id name } }`,
+      }),
+      signal: controller.signal,
+    })
+    clearTimeout(timer)
+    if (!res.ok) return []
+    const json = (await res.json()) as { data?: { Profile?: EnvioProfile[] } }
+    return json.data?.Profile ?? []
+  } catch {
+    return []
+  }
 }
 
 // ── Sub-components ───────────────────────────────────────────────────────────
@@ -102,6 +130,29 @@ function RecentItem({
   )
 }
 
+function EnvioSuggestionItem({
+  profile,
+  onClick,
+}: {
+  profile: EnvioProfile
+  onClick: () => void
+}) {
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, x: -8 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 8 }}
+      className="group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 transition-colors hover:bg-lukso/5 dark:hover:bg-lukso/10"
+      onClick={onClick}
+    >
+      <User className="h-3.5 w-3.5 shrink-0text-lukso opacity-70" />
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">{profile.name}</span>
+      <span className="shrink-0 font-mono text-xs text-muted-foreground">{shortAddr(profile.id)}</span>
+    </motion.div>
+  )
+}
+
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export function AddressSearch({ onAddressChange, currentAddress, className }: AddressSearchProps) {
@@ -109,8 +160,11 @@ export function AddressSearch({ onAddressChange, currentAddress, className }: Ad
   const [touched, setTouched] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
   const [recentAddresses, setRecentAddresses] = useState<string[]>([])
+  const [envioSuggestions, setEnvioSuggestions] = useState<EnvioProfile[]>([])
+  const [isSearching, setIsSearching] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Load recent from localStorage on mount
   useEffect(() => {
@@ -129,9 +183,32 @@ export function AddressSearch({ onAddressChange, currentAddress, className }: Ad
   }, [])
 
   const trimmed = value.trim()
+  const isRawAddress = trimmed.startsWith('0x')
   const isValid = isValidEthAddress(trimmed)
-  const showError = touched && trimmed.length > 0 && !isValid
+  const showError = touched && trimmed.length > 0 && isRawAddress && !isValid
   const showSuccess = touched && isValid
+
+  // Envio name search: debounced, only when input is non-empty and not a raw address
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+
+    if (!trimmed || isRawAddress) {
+      setEnvioSuggestions([])
+      setIsSearching(false)
+      return
+    }
+
+    setIsSearching(true)
+    debounceRef.current = setTimeout(async () => {
+      const results = await searchEnvioProfiles(trimmed)
+      setEnvioSuggestions(results)
+      setIsSearching(false)
+    }, DEBOUNCE_MS)
+
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+    }
+  }, [trimmed, isRawAddress])
 
   const confirmAddress = useCallback(
     (addr: string) => {
@@ -142,8 +219,16 @@ export function AddressSearch({ onAddressChange, currentAddress, className }: Ad
       setValue('')
       setTouched(false)
       setIsOpen(false)
+      setEnvioSuggestions([])
     },
     [recentAddresses, onAddressChange],
+  )
+
+  const handleSelectSuggestion = useCallback(
+    (profile: EnvioProfile) => {
+      confirmAddress(profile.id)
+    },
+    [confirmAddress],
   )
 
   const handleSubmit = useCallback(
@@ -175,6 +260,9 @@ export function AddressSearch({ onAddressChange, currentAddress, className }: Ad
     { label: 'Agent Council', address: AGENT_COUNCIL_ADDRESS, color: CHAINS.lukso.color },
   ]
 
+  // Whether to show Envio suggestions section
+  const showEnvioSuggestions = !isRawAddress && trimmed.length > 0 && (isSearching || envioSuggestions.length > 0)
+
   return (
     <div ref={containerRef} className={cn('relative w-full', className)}>
       {/* Input form */}
@@ -195,7 +283,11 @@ export function AddressSearch({ onAddressChange, currentAddress, className }: Ad
         >
           {/* Search icon */}
           <div className="pointer-events-none flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground">
-            <Search className="h-4 w-4" />
+            {isSearching ? (
+              <Loader2 className="h-4 w-4 animate-spin text-lukso/70" />
+            ) : (
+              <Search className="h-4 w-4" />
+            )}
           </div>
 
           {/* Input */}
@@ -210,10 +302,10 @@ export function AddressSearch({ onAddressChange, currentAddress, className }: Ad
             }}
             onFocus={() => setIsOpen(true)}
             onBlur={() => setTouched(true)}
-            placeholder={`Track any address (e.g. ${AGENT_COUNCIL_ADDRESS.slice(0, 14)}…)`}
+            placeholder="Track address or search by UP name…"
             spellCheck={false}
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent py-2.5 pr-2 font-mono text-sm outline-none placeholder:text-muted-foreground/40"
+            className="min-w-0 flex-1 bg-transparent py-2.5 pr-2 font-mono text-sm outline-none placeholder:font-sans placeholder:text-muted-foreground/40"
           />
 
           {/* Validation icon */}
@@ -235,7 +327,7 @@ export function AddressSearch({ onAddressChange, currentAddress, className }: Ad
             {value && (
               <motion.button
                 type="button"
-                onClick={() => { setValue(''); setTouched(false) }}
+                onClick={() => { setValue(''); setTouched(false); setEnvioSuggestions([]) }}
                 initial={{ opacity: 0, scale: 0.7 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.7 }}
@@ -259,7 +351,7 @@ export function AddressSearch({ onAddressChange, currentAddress, className }: Ad
             </motion.div>
           </button>
 
-          {/* Submit */}
+          {/* Submit — only enabled for valid 0x addresses */}
           <button
             type="submit"
             disabled={!isValid}
@@ -302,6 +394,36 @@ export function AddressSearch({ onAddressChange, currentAddress, className }: Ad
               'border-gray-200 bg-white dark:border-dark-border dark:bg-dark-card',
             )}
           >
+            {/* Envio UP name suggestions */}
+            {showEnvioSuggestions && (
+              <div className="border-b border-gray-100 px-3 py-2 dark:border-dark-border">
+                <p className="mb-1.5 text-xs font-medium text-muted-foreground">
+                  Universal Profiles
+                </p>
+                {isSearching && envioSuggestions.length === 0 ? (
+                  <div className="flex items-center gap-2 px-1 py-1.5 text-xs text-muted-foreground">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Searching…
+                  </div>
+                ) : (
+                  <div className="space-y-0.5">
+                    <AnimatePresence initial={false}>
+                      {envioSuggestions.map((profile) => (
+                        <EnvioSuggestionItem
+                          key={profile.id}
+                          profile={profile}
+                          onClick={() => handleSelectSuggestion(profile)}
+                        />
+                      ))}
+                    </AnimatePresence>
+                    {!isSearching && envioSuggestions.length === 0 && (
+                      <p className="px-1 py-1.5 text-xs text-muted-foreground">No profiles found</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Quick picks */}
             <div className="border-b border-gray-100 px-3 py-2 dark:border-dark-border">
               <p className="mb-1.5 text-xs font-medium text-muted-foreground">Quick Pick</p>
