@@ -46,7 +46,7 @@ export function AddressWithProfile({ address, profile, reputation, explorerBase,
           {address.slice(-4).toUpperCase()}
         </div>
       )}
-      <span className="truncate text-sm font-mono group-hover:text-foreground transition-colors">
+      <span className={`truncate text-sm ${profile?.name ? 'font-medium' : 'font-mono'} group-hover:text-foreground transition-colors`}>
         {displayName}
       </span>
       {reputation && (

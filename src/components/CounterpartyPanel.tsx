@@ -95,10 +95,7 @@ function ChainLegend() {
     <div className="flex items-center justify-center gap-3 border-t border-gray-100 px-3 py-1.5 dark:border-dark-border/50">
       {CHAIN_ORDER.map((key) => (
         <span key={key} className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-          <span
-            className="inline-block h-2 w-2 rounded-full"
-            style={{ backgroundColor: CHAINS[key].color }}
-          />
+          <ChainIcon chainKey={key} size={12} />
           {CHAINS[key].name}
         </span>
       ))}
