@@ -163,7 +163,7 @@ export function ChainTabs({ activeTab, onTabChange, txCounts, showAllTab = true 
               )}
               <span className="relative z-10 flex items-center gap-1.5 sm:gap-2">
                 <AllChainsLogo className="h-4 w-4 sm:h-5 sm:w-5" />
-                <span className="text-xs sm:text-sm">All</span>
+                <span className="hidden xs:inline sm:inline">All</span>
                 {totalCount > 0 && (
                   <span className="relative">
                     <motion.span
@@ -254,7 +254,7 @@ export function ChainTabs({ activeTab, onTabChange, txCounts, showAllTab = true 
                 <Logo className="h-4 w-4 sm:h-5 sm:w-5" />
 
                 {/* Chain name */}
-                <span className="text-xs sm:text-sm">{chain.name}</span>
+                <span className="hidden xs:inline sm:inline">{chain.name}</span>
 
                 {/* Count badge with pulse animation */}
                 {count > 0 && (

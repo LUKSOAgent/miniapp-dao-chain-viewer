@@ -143,29 +143,6 @@ export function BalanceStrip({ balances, isLoading, compact }: BalanceStripProps
               </div>
             )
           })}
-
-          {/* Total portfolio value */}
-          {(() => {
-            const chains = ['lukso', 'ethereum', 'base'] as const
-            let totalUsd = 0
-            let hasUsd = false
-            for (const key of chains) {
-              const raw = balances[key]
-              if (prices && raw && raw !== '0') {
-                const chain = CHAINS[key]
-                const price = chain.nativeSymbol === 'LYX' ? prices.LYX : prices.ETH
-                const usd = weiToFloat(raw) * price
-                if (usd > 0) { totalUsd += usd; hasUsd = true }
-              }
-            }
-            if (!hasUsd) return null
-            return (
-              <div className="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-white/5">
-                <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Total</span>
-                <span className="font-mono text-xs font-semibold text-foreground">≈ {formatUsd(totalUsd)}</span>
-              </div>
-            )
-          })()}
         </div>
       </motion.div>
     )
@@ -220,27 +197,6 @@ export function BalanceStrip({ balances, isLoading, compact }: BalanceStripProps
             </span>
           )
         })}
-        {/* Total portfolio value */}
-        {(() => {
-          const chains = ['lukso', 'ethereum', 'base'] as const
-          let totalUsd = 0
-          let hasUsd = false
-          for (const key of chains) {
-            const raw = balances[key]
-            if (prices && raw && raw !== '0') {
-              const chain = CHAINS[key]
-              const price = chain.nativeSymbol === 'LYX' ? prices.LYX : prices.ETH
-              const usd = weiToFloat(raw) * price
-              if (usd > 0) { totalUsd += usd; hasUsd = true }
-            }
-          }
-          if (!hasUsd) return null
-          return (
-            <span className="ml-1 text-xs font-semibold text-muted-foreground whitespace-nowrap">
-              Total ≈ {formatUsd(totalUsd)}
-            </span>
-          )
-        })()}
       </div>
     </motion.div>
   )
