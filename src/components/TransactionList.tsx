@@ -342,12 +342,13 @@ function MethodBadge({ tx, methodLabels }: MethodBadgeProps) {
   if (!selector) return null
 
   const fullSig = methodLabels.get(selector)
-  const displayName = fullSig ? getDisplayName(fullSig) : selector
-  const tooltip = fullSig ?? selector
+  // Don't show raw hex selectors to normal users — only display if we have a human-readable name
+  if (!fullSig) return null
+  const displayName = getDisplayName(fullSig)
 
   return (
     <span
-      title={tooltip}
+      title={fullSig}
       className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-medium text-violet-700 dark:bg-violet-900/30 dark:text-violet-300 cursor-default"
     >
       {displayName}
@@ -617,7 +618,23 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
               {tx.tokenTransfer && (
                 <div className="mx-4 mt-2 rounded-lg border border-gray-100 bg-white/60 dark:border-dark-border/30 dark:bg-dark-card/30 p-3">
                   <div className="flex items-center gap-2.5">
-
+                    {/* Token icon */}
+                    {tx.tokenTransfer.iconUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={tx.tokenTransfer.iconUrl}
+                        alt={tx.tokenTransfer.tokenSymbol ?? 'token'}
+                        className="h-7 w-7 rounded-full object-cover ring-1 ring-gray-200 dark:ring-dark-border flex-shrink-0"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                      />
+                    ) : (
+                      <div
+                        className="h-7 w-7 rounded-full flex items-center justify-center text-[9px] font-bold text-white ring-1 ring-gray-200 dark:ring-dark-border flex-shrink-0"
+                        style={{ background: `hsl(${Math.abs((tx.tokenTransfer.tokenSymbol ?? 'TK').split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % 360}, 60%, 45%)` }}
+                      >
+                        {(tx.tokenTransfer.tokenSymbol ?? 'TK').slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground">
                         {(() => {
@@ -629,6 +646,13 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
                           <span className="ml-1 text-muted-foreground">({tx.tokenTransfer.tokenSymbol})</span>
                         )}
                       </p>
+                      {tx.tokenTransfer.tokenType && (
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          {tx.tokenTransfer.tokenType.includes('721') || tx.tokenTransfer.tokenType.toLowerCase().includes('lsp8')
+                            ? 'Collectible (NFT)'
+                            : 'Fungible token'}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
