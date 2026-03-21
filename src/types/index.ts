@@ -40,6 +40,7 @@ export interface TokenTransferInfo {
   tokenType: string
   amount: string | null
   decimals: string | null
+  iconUrl: string | null
 }
 
 export interface ChainStats {

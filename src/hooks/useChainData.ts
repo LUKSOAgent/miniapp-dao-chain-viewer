@@ -90,6 +90,7 @@ function normalizeTransfer(t: BlockscoutTokenTransfer): Transaction | null {
       tokenType: t.token_type ?? t.token.type,
       amount: t.total?.value ?? null,
       decimals: t.total?.decimals ?? t.token.decimals,
+      iconUrl: t.token.icon_url ?? null,
     },
   }
 }
@@ -328,6 +329,7 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
                 tokenType: t.token_type ?? t.token.type,
                 amount: t.total?.value ?? null,
                 decimals: t.total?.decimals ?? t.token.decimals,
+                iconUrl: t.token.icon_url ?? null,
               }
             }
           }
