@@ -91,22 +91,79 @@ export function BalanceStrip({ balances, isLoading, compact }: BalanceStripProps
 
   if (!hasAnyBalance && !isLoading) return null
 
+  // ── Compact (xs / 375px) — vertical rows, one chain per line ─────────────
+  if (compact) {
+    return (
+      <motion.div
+        className="rounded-lg border border-gray-200 bg-white dark:border-dark-border dark:bg-dark-card/50 overflow-hidden"
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+      >
+        <div className="divide-y divide-gray-100 dark:divide-dark-border/50">
+          {(['lukso', 'ethereum', 'base'] as const).map((key) => {
+            const chain = CHAINS[key]
+            const raw = balances[key]
+            const formatted = formatBalanceCompact(raw)
+
+            let usdStr = ''
+            if (prices && raw && raw !== '0') {
+              const nativeSymbol = chain.nativeSymbol
+              const price = nativeSymbol === 'LYX' ? prices.LYX : prices.ETH
+              const usd = weiToFloat(raw) * price
+              usdStr = formatUsd(usd)
+            }
+
+            return (
+              <div
+                key={key}
+                className="flex items-center gap-2 px-3 py-2"
+              >
+                <ChainIcon chainKey={key} size={16} className="shrink-0" />
+                <span className="text-xs font-medium text-muted-foreground shrink-0">
+                  {chain.nativeSymbol}
+                </span>
+                <div className="flex-1 min-w-0" />
+                {isLoading && formatted === null ? (
+                  <span className="text-xs text-muted-foreground/50">…</span>
+                ) : formatted === null ? (
+                  <span className="font-mono text-xs font-semibold text-muted-foreground/50">—</span>
+                ) : (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="font-mono text-xs font-semibold text-foreground">
+                      {formatted}
+                    </span>
+                    {usdStr && (
+                      <span className="text-[10px] text-muted-foreground/60">
+                        ({usdStr})
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </motion.div>
+    )
+  }
+
+  // ── Default (sm+) — inline pill layout ───────────────────────────────────
   return (
     <motion.div
-      className="rounded-lg border border-gray-200 bg-white dark:border-dark-border dark:bg-dark-card/50 overflow-hidden"
+      className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card/50"
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
-      {/* Vertical layout: each chain on its own row — works at any width */}
-      <div className="divide-y divide-gray-100 dark:divide-dark-border/50">
+      <Wallet className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+
+      <div className="flex flex-wrap items-center gap-1.5 text-xs min-w-0">
         {(['lukso', 'ethereum', 'base'] as const).map((key) => {
           const chain = CHAINS[key]
           const raw = balances[key]
           const formatted = formatBalance(raw)
-          const formattedShort = formatBalanceCompact(raw)
 
-          // Calculate USD value if prices available
           let usdStr = ''
           if (prices && raw && raw !== '0') {
             const nativeSymbol = chain.nativeSymbol
@@ -116,32 +173,28 @@ export function BalanceStrip({ balances, isLoading, compact }: BalanceStripProps
           }
 
           return (
-            <div
+            <span
               key={key}
-              className="flex items-center gap-2 px-3 py-2"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-gray-100 dark:bg-white/10 px-2 py-0.5"
             >
-              <ChainIcon chainKey={key} size={16} className="shrink-0" />
-              <span className="text-xs font-medium text-muted-foreground shrink-0">
-                {chain.nativeSymbol}
-              </span>
-              <div className="flex-1 min-w-0" />
+              <ChainIcon chainKey={key} size={14} className="shrink-0" />
               {isLoading && formatted === null ? (
-                <span className="text-xs text-muted-foreground/50">…</span>
+                <span className="text-muted-foreground/50">…</span>
               ) : formatted === null ? (
-                <span className="font-mono text-xs font-semibold text-muted-foreground/50">—</span>
+                <span className="font-mono font-semibold text-muted-foreground/50">—</span>
               ) : (
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="font-mono text-xs font-semibold text-foreground">
-                    {compact ? formattedShort : formatted}
+                <>
+                  <span className="font-mono font-semibold text-foreground">
+                    {formatted} {chain.nativeSymbol}
                   </span>
                   {usdStr && (
-                    <span className="text-[10px] text-muted-foreground/60">
+                    <span className="text-muted-foreground/60">
                       ({usdStr})
                     </span>
                   )}
-                </div>
+                </>
               )}
-            </div>
+            </span>
           )
         })}
       </div>
