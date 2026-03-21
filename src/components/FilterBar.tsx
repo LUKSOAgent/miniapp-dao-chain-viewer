@@ -124,7 +124,7 @@ export function FilterBar({ filter, onChange, transactions, compact = false }: F
         {/* Label */}
         <div className="flex items-center gap-1.5 shrink-0">
           <Filter className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-xs font-medium text-muted-foreground">Filter</span>
+          {!compact && <span className="text-xs font-medium text-muted-foreground">Filter</span>}
         </div>
 
         {/* Type buttons */}
@@ -138,7 +138,8 @@ export function FilterBar({ filter, onChange, transactions, compact = false }: F
                 key={opt.key}
                 onClick={() => handleTypeClick(opt.key)}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-all',
+                  'inline-flex items-center gap-1 rounded-md border font-medium transition-all',
+                  compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]',
                   'hover:border-gray-300 dark:hover:border-dark-border',
                   isActive
                     ? 'border-current bg-current/10 shadow-sm'
@@ -168,21 +169,23 @@ export function FilterBar({ filter, onChange, transactions, compact = false }: F
           })}
         </div>
 
-        {/* Success-only toggle */}
-        <button
-          onClick={handleSuccessToggle}
-          className={cn(
-            'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-all',
-            filter.onlySuccess
-              ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500'
-              : 'border-gray-200 dark:border-dark-border/50 text-muted-foreground hover:text-foreground hover:border-gray-300 dark:hover:border-dark-border'
-          )}
-        >
-          {filter.onlySuccess && (
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          )}
-          ✓ Success only
-        </button>
+        {/* Success-only toggle — hidden on compact/mobile (dev concern) */}
+        {!compact && (
+          <button
+            onClick={handleSuccessToggle}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-all',
+              filter.onlySuccess
+                ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500'
+                : 'border-gray-200 dark:border-dark-border/50 text-muted-foreground hover:text-foreground hover:border-gray-300 dark:hover:border-dark-border'
+            )}
+          >
+            {filter.onlySuccess && (
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            )}
+            ✓ Success only
+          </button>
+        )}
 
         {/* Reset button — only if filtering */}
         {isFiltered && (

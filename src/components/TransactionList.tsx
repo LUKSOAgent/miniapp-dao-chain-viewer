@@ -581,7 +581,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
               </div>
 
               {/* Participants — From → To */}
-              <div className="mx-4 rounded-lg border border-gray-100 bg-white/60 dark:border-dark-border/30 dark:bg-dark-card/30 p-3">
+              <div className="mx-4 mt-3 rounded-lg border border-gray-100 bg-white/60 dark:border-dark-border/30 dark:bg-dark-card/30 p-3">
                 <div className={cn("flex items-center text-xs", containerSize === "xs" ? "flex-col gap-2" : "gap-3")}>
                   <div className="flex-1 min-w-0">
                     <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">From</span>
@@ -642,7 +642,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
                       e.stopPropagation()
                       setShowDevDetails(!showDevDetails)
                     }}
-                    className="flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground/70 hover:text-muted-foreground transition-colors"
+                    className="flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground/70 hover:text-muted-foreground transition-colors min-h-[44px] px-1"
                   >
                     <Code2 className="h-3 w-3" />
                     <span>Developer Details</span>
@@ -714,26 +714,26 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
               )}
 
               {/* Footer — explorer link + hash link (no more "Full Decode" button as primary action) */}
-              <div className="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-dark-border/50 px-4 py-2.5">
+              <div className="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-dark-border/50 px-4 py-2">
                 <a
                   href={txUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium transition-colors hover:opacity-80"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium transition-colors hover:opacity-80 min-h-[44px] pr-2"
                   style={{ color: chain.color }}
                 >
                   View on {chain.name} Explorer
                   <ExternalLink className="h-3 w-3" />
                 </a>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
                   <CopyHashButton hash={tx.hash} />
                   <button
                     onClick={(e) => {
                       e.stopPropagation()
                       onSelect(tx)
                     }}
-                    className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+                    className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground/60 hover:text-muted-foreground transition-colors min-h-[44px] pl-2"
                   >
                     <Code2 className="h-3 w-3" />
                     Raw data

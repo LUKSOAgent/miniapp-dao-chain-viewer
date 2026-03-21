@@ -264,15 +264,17 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
     <div ref={containerRef} className={gap}>
       <WidgetHeader trackedAddress={trackedAddress} isXs={isXs} />
 
-      <AddressBookmarks
-            currentAddress={trackedAddress}
-            onSelect={handleAddressChange}
-            watchlist={watchlist}
-            onAddCurrent={handleAddCurrentToWatchlist}
-            onRemove={removeAddress}
-            compact={isXs}
-            maxWatchlist={maxWatchlist}
-          />
+      {watchlist.length > 0 && (
+        <AddressBookmarks
+              currentAddress={trackedAddress}
+              onSelect={handleAddressChange}
+              watchlist={watchlist}
+              onAddCurrent={handleAddCurrentToWatchlist}
+              onRemove={removeAddress}
+              compact={isXs}
+              maxWatchlist={maxWatchlist}
+            />
+      )}
 
       <CompactStats stats={stats} isXs={isXs} dailyActivity={dailyActivity} />
 
