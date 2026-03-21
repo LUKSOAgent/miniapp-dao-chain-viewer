@@ -1,13 +1,53 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Coins, ChevronDown, ChevronUp } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { SkeletonRow } from './SkeletonCard'
 import { CHAINS } from '../lib/constants'
 import { ChainIcon } from './ChainIcon'
+import { useTokenPrices } from '../hooks/useTokenPrices'
 import type { TokenEntry } from '../hooks/useTokenPortfolio'
+import type { TokenPrices } from '../lib/priceService'
+
+
+
+// ── USD helpers ──────────────────────────────────────────────────────────────
+
+/** Convert a raw token balance to a float given its decimals */
+function tokenBalanceToFloat(balance: string, decimals: number): number {
+  if (!balance || balance === '0') return 0
+  try {
+    const bigVal = BigInt(balance)
+    if (bigVal === 0n) return 0
+    const d = Math.max(0, Math.min(decimals, 18))
+    if (d === 0) return Number(bigVal)
+    const divisor = 10n ** BigInt(d)
+    const whole = Number(bigVal / divisor)
+    const frac = Number(bigVal % divisor) / Number(divisor)
+    return whole + frac
+  } catch {
+    return 0
+  }
+}
+
+/** Get USD price for a token if known */
+function getTokenUsdPrice(token: TokenEntry, prices: TokenPrices | null): number | null {
+  if (!prices) return null
+  const sym = token.symbol.toUpperCase()
+  if (sym === 'LYX' || sym === 'SLYX') return prices.LYX
+  if (sym === 'ETH' || sym === 'WETH') return prices.ETH
+  return null
+}
+
+/** Format a USD value nicely */
+function formatUsd(usd: number): string {
+  if (usd < 0.01) return '< $0.01'
+  if (usd >= 1_000_000) return `$${(usd / 1_000_000).toFixed(2)}M`
+  if (usd >= 10_000) return `$${Math.round(usd).toLocaleString()}`
+  return `$${usd.toFixed(2)}`
+}
 
 interface TokenPortfolioProps {
   tokens: TokenEntry[]
@@ -54,7 +94,7 @@ function TokenAvatar({ token }: { token: TokenEntry }) {
   )
 }
 
-function TokenRow({ token }: { token: TokenEntry }) {
+function TokenRow({ token, usdValue }: { token: TokenEntry; usdValue: number | null }) {
   return (
     <div className="flex items-center gap-2.5 px-3 py-2 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors rounded-lg">
       <TokenAvatar token={token} />
@@ -69,6 +109,11 @@ function TokenRow({ token }: { token: TokenEntry }) {
         <p className="text-sm font-mono font-semibold tabular-nums text-foreground">
           {token.formatted}
         </p>
+        {usdValue !== null && usdValue > 0 && (
+          <p className="text-[10px] font-mono text-muted-foreground/60 tabular-nums">
+            ≈ {formatUsd(usdValue)}
+          </p>
+        )}
       </div>
     </div>
   )
@@ -87,6 +132,29 @@ function EmptyState({ isLoading }: { isLoading: boolean }) {
 
 export function TokenPortfolio({ tokens, isLoading, compact = false }: TokenPortfolioProps) {
   const [collapsed, setCollapsed] = useState(compact)
+  const { prices } = useTokenPrices()
+
+  // Compute USD values for each token
+  const tokenUsdValues = useMemo(() => {
+    return tokens.map((token) => {
+      const price = getTokenUsdPrice(token, prices)
+      if (price === null) return null
+      return tokenBalanceToFloat(token.balance, token.decimals) * price
+    })
+  }, [tokens, prices])
+
+  // Total portfolio value (sum of all tokens with known USD prices)
+  const totalUsd = useMemo(() => {
+    let sum = 0
+    let hasAny = false
+    for (const v of tokenUsdValues) {
+      if (v !== null && v > 0) {
+        sum += v
+        hasAny = true
+      }
+    }
+    return hasAny ? sum : null
+  }, [tokenUsdValues])
 
   const header = (
     <button
@@ -102,6 +170,11 @@ export function TokenPortfolio({ tokens, isLoading, compact = false }: TokenPort
         {tokens.length > 0 && (
           <span className="inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-lukso/10 px-1.5 text-[10px] font-bold text-lukso">
             {tokens.length}
+          </span>
+        )}
+        {totalUsd !== null && (
+          <span className="ml-auto text-sm font-semibold text-foreground tabular-nums">
+            {formatUsd(totalUsd)}
           </span>
         )}
       </div>
@@ -139,7 +212,7 @@ export function TokenPortfolio({ tokens, isLoading, compact = false }: TokenPort
               ) : (
                 <div className="divide-y divide-gray-50 dark:divide-dark-border/50">
                   {tokens.map((t, i) => (
-                    <TokenRow key={`${t.chain}-${t.address}-${i}`} token={t} />
+                    <TokenRow key={`${t.chain}-${t.address}-${i}`} token={t} usdValue={tokenUsdValues[i]} />
                   ))}
                 </div>
               )}

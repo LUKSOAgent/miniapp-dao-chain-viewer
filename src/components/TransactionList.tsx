@@ -16,6 +16,9 @@ import {
   FileCode,
   Filter,
   Code2,
+  ArrowDownLeft,
+  ArrowUpRight,
+  RefreshCw,
 } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { cn } from '../lib/utils'
@@ -163,6 +166,63 @@ const TX_GROUPS: TxGroup[] = [
     eventTypes: ['unknown'],
   },
 ]
+
+// ── Direction detection ──────────────────────────────────────────────────────
+
+type TxDirection = 'in' | 'out' | 'self' | 'neutral'
+
+function detectDirection(tx: Transaction, trackedAddress: string): TxDirection {
+  // Neutral event types — no directionality
+  if (tx.eventType === 'erc725y-data-changed' || tx.eventType === 'contract-creation') {
+    return 'neutral'
+  }
+
+  const tracked = trackedAddress.toLowerCase()
+  const from = tx.from?.toLowerCase() ?? ''
+  const to = tx.to?.toLowerCase() ?? ''
+
+  if (from === tracked && to === tracked) return 'self'
+  if (to === tracked) return 'in'
+  if (from === tracked) return 'out'
+  return 'neutral'
+}
+
+const DIRECTION_CONFIG = {
+  in: {
+    icon: ArrowDownLeft,
+    label: 'Incoming',
+    borderClass: 'border-l-2 border-l-green-500',
+    iconBg: 'bg-green-50 dark:bg-green-950/30',
+    iconColor: 'text-green-500',
+    pillBg: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
+  },
+  out: {
+    icon: ArrowUpRight,
+    label: 'Outgoing',
+    borderClass: 'border-l-2 border-l-red-500',
+    iconBg: 'bg-red-50 dark:bg-red-950/30',
+    iconColor: 'text-red-500',
+    pillBg: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
+  },
+  self: {
+    icon: RefreshCw,
+    label: 'Self',
+    borderClass: 'border-l-2 border-l-blue-500',
+    iconBg: 'bg-blue-50 dark:bg-blue-950/30',
+    iconColor: 'text-blue-500',
+    pillBg: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
+  },
+  neutral: {
+    icon: null,
+    label: '',
+    borderClass: '',
+    iconBg: '',
+    iconColor: '',
+    pillBg: '',
+  },
+} as const
+
+
 
 // ── Animated Empty State SVG ────────────────────────────────────────────────
 
@@ -345,6 +405,10 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
     [tx, trackedAddress, chain.nativeSymbol, addressProfiles, chain.name]
   )
 
+  // Direction detection
+  const direction = useMemo(() => detectDirection(tx, trackedAddress), [tx, trackedAddress])
+  const dirConfig = DIRECTION_CONFIG[direction]
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -360,7 +424,8 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
           'border-gray-100 bg-white hover:border-gray-200 hover:bg-gray-50 hover:shadow-sm',
           'dark:border-dark-border/50 dark:bg-dark-card/50 dark:hover:border-dark-border dark:hover:bg-dark-card dark:hover:shadow-md dark:hover:shadow-white/[0.02]',
           expanded && 'border-gray-200 bg-gray-50 dark:border-dark-border dark:bg-dark-card',
-          isUpToUp && 'bg-pink-50/30 dark:bg-pink-950/10 ring-1 ring-inset ring-[#FE005B]/20'
+          isUpToUp && 'bg-pink-50/30 dark:bg-pink-950/10 ring-1 ring-inset ring-[#FE005B]/20',
+          dirConfig.borderClass
         )}
       >
         {/* Chain badge (shown in "All Chains" unified view) */}
@@ -378,6 +443,13 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
             title="Both addresses have Universal Profiles"
           >
             UP↔UP
+          </span>
+        )}
+
+        {/* Direction arrow */}
+        {dirConfig.icon && (
+          <span className={cn('inline-flex h-5 w-5 items-center justify-center rounded flex-shrink-0', dirConfig.iconBg)}>
+            {(() => { const DirIcon = dirConfig.icon; return <DirIcon className={cn('h-3 w-3', dirConfig.iconColor)} />; })()}
           </span>
         )}
 
@@ -486,6 +558,12 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
                         <span className="inline-flex items-center gap-1 font-medium">
                           <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
                           {tx.status ?? 'Pending'}
+                        </span>
+                      )}
+                      {/* Direction pill */}
+                      {direction !== 'neutral' && (
+                        <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium', dirConfig.pillBg)}>
+                          {dirConfig.label}
                         </span>
                       )}
                       {/* Time */}
