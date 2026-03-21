@@ -48,8 +48,8 @@ export function AddressBookmarks({
           onClick={onAddCurrent}
           disabled={isCurrentSaved || watchlist.length >= maxWatchlist}
           className={cn(
-            'inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all',
-            compact ? 'h-7' : 'h-8',
+            'inline-flex shrink-0 items-center justify-center gap-1 rounded-full border text-[11px] font-semibold transition-all',
+            compact ? 'h-7 w-7' : 'h-8 px-2.5 py-1',
             isCurrentSaved || watchlist.length >= maxWatchlist
               ? 'cursor-not-allowed border-gray-200 bg-gray-100 text-muted-foreground dark:border-dark-border dark:bg-dark-card'
               : 'border-lukso/30 bg-lukso/10 text-lukso hover:bg-lukso/15',
@@ -57,7 +57,7 @@ export function AddressBookmarks({
           title={isCurrentSaved ? 'Current address is already in the watchlist' : 'Add current address to watchlist'}
         >
           <Plus className="h-3.5 w-3.5" />
-          <span>Add current</span>
+          {!compact && <span>Add current</span>}
         </button>
       </div>
 
