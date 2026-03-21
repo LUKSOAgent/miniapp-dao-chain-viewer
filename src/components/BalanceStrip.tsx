@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Wallet } from 'lucide-react'
 import { CHAINS } from '../lib/constants'
@@ -89,6 +90,34 @@ export function BalanceStrip({ balances, isLoading, compact }: BalanceStripProps
   const hasAnyBalance = Object.values(balances).some((b) => b != null)
   const { prices } = useTokenPrices()
 
+  // Calculate total USD across all chains
+  const totalUsd = useMemo(() => {
+    if (!prices) return null
+    let sum = 0
+    let hasAny = false
+    for (const key of ['lukso', 'ethereum', 'base'] as const) {
+      const raw = balances[key]
+      if (raw && raw !== '0') {
+        const chain = CHAINS[key]
+        const price = chain.nativeSymbol === 'LYX' ? prices.LYX : prices.ETH
+        const usd = weiToFloat(raw) * price
+        if (usd > 0) {
+          sum += usd
+          hasAny = true
+        }
+      }
+    }
+    return hasAny ? sum : null
+  }, [balances, prices])
+
+  /** Format total as compact dollar string */
+  const totalUsdStr = useMemo(() => {
+    if (totalUsd === null) return null
+    if (totalUsd >= 1_000_000) return `$${(totalUsd / 1_000_000).toFixed(2)}M`
+    if (totalUsd >= 1_000) return `$${Math.round(totalUsd).toLocaleString()}`
+    return `$${totalUsd.toFixed(2)}`
+  }, [totalUsd])
+
   if (!hasAnyBalance && !isLoading) return null
 
   // ── Compact (xs / 375px) — vertical rows, one chain per line ─────────────
@@ -101,6 +130,17 @@ export function BalanceStrip({ balances, isLoading, compact }: BalanceStripProps
         transition={{ duration: 0.3 }}
       >
         <div className="divide-y divide-gray-100 dark:divide-dark-border/50">
+          {/* Total USD row */}
+          {totalUsdStr && (
+            <div className="flex items-center gap-2 px-3 py-2 bg-gray-50/50 dark:bg-white/[0.02]">
+              <Wallet className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <span className="text-xs font-semibold text-foreground">Total</span>
+              <div className="flex-1 min-w-0" />
+              <span className="font-mono text-sm font-bold text-foreground tabular-nums">
+                {totalUsdStr}
+              </span>
+            </div>
+          )}
           {(['lukso', 'ethereum', 'base'] as const).map((key) => {
             const chain = CHAINS[key]
             const raw = balances[key]
@@ -157,6 +197,12 @@ export function BalanceStrip({ balances, isLoading, compact }: BalanceStripProps
       transition={{ duration: 0.3 }}
     >
       <Wallet className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+
+      {totalUsdStr && (
+        <span className="font-mono text-sm font-bold text-foreground tabular-nums shrink-0">
+          {totalUsdStr}
+        </span>
+      )}
 
       <div className="flex flex-wrap items-center gap-1.5 text-xs min-w-0">
         {(['lukso', 'ethereum', 'base'] as const).map((key) => {
