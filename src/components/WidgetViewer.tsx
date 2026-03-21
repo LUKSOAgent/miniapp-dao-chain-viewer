@@ -126,21 +126,21 @@ function WidgetHeader({ trackedAddress, isXs }: { trackedAddress: string; isXs: 
 function CompactStats({ stats, isXs, dailyActivity }: { stats: Record<ChainKey, { totalTransactions: number; last24hTransactions: number }>; isXs: boolean; dailyActivity: DailyActivity[] }) {
   if (isXs) {
     return (
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+      <div className="rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-card overflow-hidden divide-y divide-gray-100 dark:divide-dark-border/50">
         {(['lukso', 'ethereum', 'base'] as const).map((key) => {
           const chain = CHAINS[key]
           const s = stats[key]
           return (
-            <div key={key} className="shrink-0 rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2 min-w-[120px]">
-              <div className="flex items-center gap-1.5 mb-1">
-                <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: chain.color }} />
-                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">{chain.name}</span>
+            <div key={key} className="flex items-center gap-2.5 px-3 py-2">
+              <span className="inline-block h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: chain.color }} />
+              <span className="text-xs font-semibold text-muted-foreground shrink-0">{chain.name}</span>
+              <div className="flex-1 min-w-0">
+                {dailyActivity.length >= 2 && <Sparkline data={dailyActivity} chain={key} color={chain.color} width={60} height={16} className="opacity-75" />}
               </div>
-              <div className="flex items-center gap-1.5">
-                {dailyActivity.length >= 2 && <Sparkline data={dailyActivity} chain={key} color={chain.color} width={48} height={16} className="opacity-75" />}
+              <div className="text-right shrink-0">
                 <p className="text-sm font-bold tabular-nums" style={{ color: chain.color }}>{s.totalTransactions.toLocaleString()}</p>
+                <p className="text-[10px] text-muted-foreground">{s.last24hTransactions} today</p>
               </div>
-              <p className="text-[10px] text-muted-foreground">{s.last24hTransactions} today</p>
             </div>
           )
         })}
@@ -276,7 +276,7 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
 
       <CompactStats stats={stats} isXs={isXs} dailyActivity={dailyActivity} />
 
-      <BalanceStrip balances={balances} isLoading={isLoading} />
+      <BalanceStrip balances={balances} isLoading={isLoading} compact={isXs} />
 
       {error && (
         <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="rounded-lg border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-500">
