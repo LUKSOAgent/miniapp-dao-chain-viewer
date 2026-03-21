@@ -119,7 +119,7 @@ export function FilterBar({ filter, onChange, transactions, compact = false }: F
         compact ? 'px-2 py-2' : 'px-3 py-2.5'
       )}
     >
-      <div className={cn('flex items-center gap-2 flex-row flex-wrap', compact && 'gap-1.5')}>
+      <div className={cn('flex items-center gap-2 flex-row', compact ? 'gap-1.5 flex-nowrap' : 'flex-wrap')}>
 
         {/* Label */}
         <div className="flex items-center gap-1.5 shrink-0">
@@ -128,7 +128,7 @@ export function FilterBar({ filter, onChange, transactions, compact = false }: F
         </div>
 
         {/* Type buttons */}
-        <div className={cn('flex items-center gap-1', compact ? 'overflow-x-auto no-scrollbar' : 'flex-wrap')}>
+        <div className={cn('flex items-center gap-1', compact ? 'overflow-x-auto no-scrollbar flex-1 min-w-0 flex-nowrap' : 'flex-wrap')}>
           {visibleOptions.map((opt) => {
             const isActive = activeType === opt.key
             const count = counts[opt.key]
