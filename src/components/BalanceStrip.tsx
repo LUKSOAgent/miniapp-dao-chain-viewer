@@ -70,8 +70,8 @@ export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
     >
       <Wallet className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
 
-      <div className="flex flex-wrap items-center gap-1 text-xs min-w-0">
-        {(['lukso', 'ethereum', 'base'] as const).map((key, i) => {
+      <div className="flex flex-wrap items-center gap-1.5 text-xs min-w-0">
+        {(['lukso', 'ethereum', 'base'] as const).map((key) => {
           const chain = CHAINS[key]
           const raw = balances[key]
           const formatted = formatBalance(raw)
@@ -86,10 +86,10 @@ export function BalanceStrip({ balances, isLoading }: BalanceStripProps) {
           }
 
           return (
-            <span key={key} className="flex items-center gap-1 whitespace-nowrap">
-              {i > 0 && (
-                <span className="text-muted-foreground/40 mx-1">|</span>
-              )}
+            <span
+              key={key}
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-gray-100 dark:bg-white/10 px-2 py-0.5"
+            >
               <ChainIcon chainKey={key} size={14} className="shrink-0" />
               {isLoading && formatted === null ? (
                 <span className="text-muted-foreground/50">…</span>
