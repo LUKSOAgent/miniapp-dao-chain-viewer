@@ -349,3 +349,12 @@ body {
   color: var(--muted);
   line-height: 1;
 }
+
+/* ── Scrollbar hide utility ──────────────────────────────────────────────── */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
