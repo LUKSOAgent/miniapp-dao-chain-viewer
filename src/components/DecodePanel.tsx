@@ -13,6 +13,77 @@ import { AddressWithProfile } from './AddressWithProfile'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
+/**
+ * Format raw token amount with decimals for the detail panel.
+ * e.g. "1500000000000000000" with 18 decimals → "1,500"
+ */
+function formatTokenAmountPanel(amount: string | null, decimals: string | null): string {
+  if (!amount || amount === '0') return '0'
+  const dec = parseInt(decimals ?? '18', 10)
+  if (isNaN(dec) || dec < 0) return amount
+
+  let num: bigint
+  try {
+    num = BigInt(amount)
+  } catch {
+    return amount
+  }
+
+  if (num === 0n) return '0'
+  if (dec === 0) return num.toLocaleString()
+
+  const divisor = 10n ** BigInt(dec)
+  const whole = num / divisor
+  const frac = num % divisor
+  const fracStr = frac.toString().padStart(dec, '0').slice(0, 4).replace(/0+$/, '')
+
+  if (whole === 0n && fracStr === '') return '< 0.0001'
+  if (whole === 0n) return `0.${fracStr}`
+  if (fracStr === '') return whole.toLocaleString()
+  return `${whole.toLocaleString()}.${fracStr}`
+}
+
+/**
+ * Humanize a raw method string for the detail panel.
+ * Converts camelCase/PascalCase → readable, maps known methods.
+ */
+function humanizeMethod(method: string | null): string | null {
+  if (!method || method === '0x') return null
+
+  // If it's just a raw hex selector, don't display it
+  if (/^0x[0-9a-f]{8}$/i.test(method)) return null
+
+  // Extract function name from signatures like "transfer(address,uint256)"
+  const parenIdx = method.indexOf('(')
+  const name = parenIdx > 0 ? method.slice(0, parenIdx) : method
+
+  const KNOWN: Record<string, string> = {
+    transfer: 'Transfer',
+    setData: 'Set data',
+    setDataBatch: 'Set data batch',
+    execute: 'Execute',
+    executeRelayCall: 'Relay call',
+    deposit: 'Deposit',
+    withdraw: 'Withdraw',
+    claim: 'Claim',
+    approve: 'Approve',
+    mint: 'Mint',
+    burn: 'Burn',
+    stake: 'Stake',
+    unstake: 'Unstake',
+    swap: 'Swap',
+  }
+
+  if (KNOWN[name]) return KNOWN[name]
+
+  // Split camelCase/PascalCase
+  const words = name
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
+    .toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 function CopyButton({ text, label }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false)
 
@@ -288,36 +359,61 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
                   </div>
                 </div>
 
-                {/* Method info */}
-                {transaction.method && (
-                  <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-dark-border/50 dark:bg-dark-card/30">
-                    <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Method</span>
-                    <p className="mt-0.5 font-mono text-xs text-foreground">{transaction.method}</p>
-                  </div>
-                )}
+                {/* Method info — humanized */}
+                {transaction.method && (() => {
+                  const humanized = humanizeMethod(transaction.method)
+                  // Show human-readable label prominently; hide raw hex in developer section
+                  return humanized ? (
+                    <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
+                      <span className="text-[10px] font-medium uppercase tracking-wider text-violet-400">Action</span>
+                      <p className="mt-0.5 text-sm font-medium text-foreground">{humanized}</p>
+                    </div>
+                  ) : null
+                })()}
 
-                {/* Token transfer info */}
+                {/* Token transfer info — human-readable */}
                 {transaction.tokenTransfer && (
                   <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Token Transfer</span>
-                    <div className="mt-2 space-y-1 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Token</span>
-                        <span className="font-medium text-foreground">
-                          {transaction.tokenTransfer.tokenName ?? 'Unknown'} ({transaction.tokenTransfer.tokenSymbol ?? '???'})
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Type</span>
-                        <span className="font-mono text-foreground">{transaction.tokenTransfer.tokenType}</span>
-                      </div>
-                      {transaction.tokenTransfer.amount && (
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Amount</span>
-                          <span className="font-mono text-foreground">{transaction.tokenTransfer.amount}</span>
+                    <div className="flex items-center gap-2.5 mb-3">
+                      {transaction.tokenTransfer.iconUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={transaction.tokenTransfer.iconUrl}
+                          alt={transaction.tokenTransfer.tokenSymbol ?? 'token'}
+                          className="h-8 w-8 rounded-full object-cover ring-1 ring-emerald-200 dark:ring-emerald-800 flex-shrink-0"
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                        />
+                      ) : (
+                        <div
+                          className="h-8 w-8 rounded-full flex items-center justify-center text-[10px] font-bold text-white ring-1 ring-emerald-200 dark:ring-emerald-800 flex-shrink-0"
+                          style={{ background: `hsl(${Math.abs((transaction.tokenTransfer.tokenSymbol ?? 'TK').split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % 360}, 60%, 45%)` }}
+                        >
+                          {(transaction.tokenTransfer.tokenSymbol ?? 'TK').slice(0, 2).toUpperCase()}
                         </div>
                       )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-foreground">
+                          {transaction.tokenTransfer.tokenName ?? 'Unknown Token'}
+                        </p>
+                        <p className="text-[10px] text-emerald-500 font-medium">
+                          {transaction.tokenTransfer.tokenType?.includes('721') || transaction.tokenTransfer.tokenType?.toLowerCase().includes('lsp8')
+                            ? 'Collectible (NFT)'
+                            : 'Token'}
+                          {transaction.tokenTransfer.tokenSymbol && ` · ${transaction.tokenTransfer.tokenSymbol}`}
+                        </p>
+                      </div>
                     </div>
+                    {transaction.tokenTransfer.amount && transaction.tokenTransfer.amount !== '0' && (
+                      <div className="rounded-md bg-emerald-500/10 px-3 py-2">
+                        <span className="text-[10px] font-medium text-emerald-400 uppercase tracking-wider">Amount</span>
+                        <p className="mt-0.5 text-lg font-bold text-foreground tabular-nums">
+                          {formatTokenAmountPanel(transaction.tokenTransfer.amount, transaction.tokenTransfer.decimals)}
+                          {transaction.tokenTransfer.tokenSymbol && (
+                            <span className="ml-1.5 text-sm font-medium text-muted-foreground">{transaction.tokenTransfer.tokenSymbol}</span>
+                          )}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
 
