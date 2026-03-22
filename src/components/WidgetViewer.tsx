@@ -139,7 +139,9 @@ function CompactStats({ stats, isXs, dailyActivity }: { stats: Record<ChainKey, 
                 {dailyActivity.length >= 2 && <Sparkline data={dailyActivity} chain={key} color={chain.color} width={60} height={16} className="opacity-75" />}
               </div>
               <div className="text-right shrink-0">
-                <p className="text-sm font-bold tabular-nums" style={{ color: chain.color }}>{s.totalTransactions.toLocaleString()}</p>
+                <p className="text-sm font-bold tabular-nums" style={{ color: chain.color }}>
+                  {s.totalTransactions.toLocaleString()} <span className="text-[10px] font-normal text-muted-foreground">txs</span>
+                </p>
                 <p className="text-[10px] text-muted-foreground">{s.last24hTransactions} today</p>
               </div>
             </div>
