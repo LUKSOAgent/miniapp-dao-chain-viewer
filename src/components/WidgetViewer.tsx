@@ -264,6 +264,7 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
     <div ref={containerRef} className={gap}>
       <WidgetHeader trackedAddress={trackedAddress} isXs={isXs} />
 
+      {/* Watchlist — only show when there are saved addresses (no confusing empty state for new users) */}
       {watchlist.length > 0 && (
         <AddressBookmarks
               currentAddress={trackedAddress}

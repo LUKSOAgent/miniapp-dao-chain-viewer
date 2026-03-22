@@ -102,7 +102,7 @@ export function AddressBookmarks({
         </div>
       ) : (
         <div className="rounded-xl border border-dashed border-gray-200 px-3 py-2 text-xs text-muted-foreground dark:border-dark-border">
-          No watchlist yet. Add the current address and stop pretending memory is a feature.
+          No saved addresses yet. Tap + to add the current one.
         </div>
       )}
     </div>
