@@ -410,6 +410,18 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
   const direction = useMemo(() => detectDirection(tx, trackedAddress), [tx, trackedAddress])
   const dirConfig = DIRECTION_CONFIG[direction]
 
+  // On mobile, merge summary + secondary into one scannable line
+  const inlineSummary = useMemo(() => {
+    if (containerSize !== 'xs' && containerSize !== 'sm') return null
+    if (!summary.secondary) return null
+    // e.g. "Sent 12.5 LYX" + "to Alice" → "Sent 12.5 LYX → Alice"
+    const sec = summary.secondary
+    const cleaned = sec.replace(/^(to |from |on )/, '')
+    if (sec.startsWith('to ')) return `${summary.text} → ${cleaned}`
+    if (sec.startsWith('from ')) return `${summary.text} ← ${cleaned}`
+    return `${summary.text} · ${cleaned}`
+  }, [summary, containerSize])
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -436,8 +448,8 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
           </span>
         )}
 
-        {/* UP↔UP badge */}
-        {isUpToUp && (
+        {/* UP↔UP badge — hide on xs to save space */}
+        {isUpToUp && containerSize !== 'xs' && (
           <span
             className="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-bold leading-none flex-shrink-0"
             style={{ backgroundColor: '#FE005B', color: '#fff' }}
@@ -454,18 +466,29 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
           </span>
         )}
 
-        {/* Event icon */}
-        <EventBadge eventType={tx.eventType} iconOnly />
+        {/* Event icon — hide on xs when direction arrow already provides context */}
+        {(containerSize !== 'xs' || !dirConfig.icon) && (
+          <EventBadge eventType={tx.eventType} iconOnly />
+        )}
 
         {/* Summary text — PRIMARY content, always visible */}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-foreground">
-            {summary.text}
-          </p>
-          {summary.secondary && (
-            <p className="truncate text-xs text-muted-foreground">
-              {summary.secondary}
+          {inlineSummary ? (
+            /* Mobile: single merged line for scannability */
+            <p className="truncate text-sm font-medium text-foreground">
+              {inlineSummary}
             </p>
+          ) : (
+            <>
+              <p className="truncate text-sm font-medium text-foreground">
+                {summary.text}
+              </p>
+              {summary.secondary && (
+                <p className="truncate text-xs text-muted-foreground">
+                  {summary.secondary}
+                </p>
+              )}
+            </>
           )}
         </div>
 
@@ -737,7 +760,7 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
                 </div>
               )}
 
-              {/* Footer — explorer link + hash link (no more "Full Decode" button as primary action) */}
+              {/* Footer — explorer link + secondary actions */}
               <div className="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-dark-border/50 px-4 py-2">
                 <a
                   href={txUrl}
@@ -746,21 +769,22 @@ function TransactionRow({ tx, chainKey, index, onSelect, addressProfiles, reputa
                   className="inline-flex items-center gap-1.5 text-xs font-medium transition-colors hover:opacity-80 min-h-[44px] pr-2"
                   style={{ color: chain.color }}
                 >
-                  View on {chain.name} Explorer
+                  View on Explorer
                   <ExternalLink className="h-3 w-3" />
                 </a>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   <CopyHashButton hash={tx.hash} />
+                  <span className="text-muted-foreground/30">·</span>
                   <button
                     onClick={(e) => {
                       e.stopPropagation()
                       onSelect(tx)
                     }}
-                    className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground/60 hover:text-muted-foreground transition-colors min-h-[44px] pl-2"
+                    className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground/60 hover:text-muted-foreground transition-colors min-h-[44px]"
                   >
                     <Code2 className="h-3 w-3" />
-                    Raw data
+                    Full details
                   </button>
                 </div>
               </div>
@@ -908,7 +932,11 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null)
   const [filter, setFilter] = useState<TxFilter>(DEFAULT_FILTER)
   const [searchQuery, setSearchQuery] = useState('')
+  const [flatVisibleCount, setFlatVisibleCount] = useState(PAGE_SIZE)
   const chain = CHAINS[chainKey]
+
+  // Use flat chronological timeline on mobile (xs/sm) — groups add overhead
+  const useFlatTimeline = containerSize === 'xs' || containerSize === 'sm'
 
   // Collect unique addresses from transactions
   const allAddresses = useMemo(() => {
@@ -949,7 +977,7 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
     [filterFiltered, searchQuery]
   )
 
-  // Group filtered transactions by type
+  // Group filtered transactions by type (for desktop grouped view)
   const groupedTxs = useMemo(() => {
     const groups: Record<string, Transaction[]> = {}
     for (const group of TX_GROUPS) {
@@ -974,10 +1002,17 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
     [groupedTxs]
   )
 
-  // Reset filter and search when chain changes
+  // Flat timeline: sorted by time, paginated
+  const flatVisibleTxs = useMemo(
+    () => filteredTransactions.slice(0, flatVisibleCount),
+    [filteredTransactions, flatVisibleCount]
+  )
+
+  // Reset filter, search, and flat pagination when chain changes
   useEffect(() => {
     setFilter(DEFAULT_FILTER)
     setSearchQuery('')
+    setFlatVisibleCount(PAGE_SIZE)
   }, [chainKey])
 
   if (isLoading) {
@@ -1039,8 +1074,10 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
           <p className="text-xs text-muted-foreground">
             {filteredTransactions.length !== transactions.length
               ? `${filteredTransactions.length} of ${transactions.length} transaction${transactions.length !== 1 ? 's' : ''}`
-              : `${transactions.length} transaction${transactions.length !== 1 ? 's' : ''}`}{' '}
-            across {nonEmptyGroups.length} group{nonEmptyGroups.length !== 1 ? 's' : ''}
+              : `${transactions.length} transaction${transactions.length !== 1 ? 's' : ''}`}
+            {!useFlatTimeline && nonEmptyGroups.length > 0 && (
+              <> across {nonEmptyGroups.length} group{nonEmptyGroups.length !== 1 ? 's' : ''}</>
+            )}
           </p>
         </div>
 
@@ -1072,8 +1109,57 @@ export function TransactionList({ transactions, chainKey, isLoading, compact = f
           </motion.div>
         )}
 
-        {/* Grouped transaction sections */}
-        {filteredTransactions.length > 0 && TX_GROUPS.map((group) => (
+        {/* Mobile: flat chronological timeline — no group headers, just activity */}
+        {filteredTransactions.length > 0 && useFlatTimeline && (
+          <div className="space-y-1.5">
+            <AnimatePresence mode="popLayout">
+              {flatVisibleTxs.map((tx, i) => (
+                <TransactionRow
+                  key={tx.hash}
+                  tx={tx}
+                  chainKey={chainKey}
+                  index={i}
+                  onSelect={setSelectedTx}
+                  addressProfiles={addressProfiles}
+                  reputationMap={reputationMap}
+                  methodLabels={methodLabels}
+                  nativePrice={nativePrice}
+                  trackedAddress={trackedAddress}
+                  containerSize={containerSize}
+                />
+              ))}
+            </AnimatePresence>
+
+            {/* Load more / show less */}
+            {(flatVisibleCount < filteredTransactions.length || flatVisibleCount > PAGE_SIZE) && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="flex justify-center gap-2 pt-2"
+              >
+                {flatVisibleCount < filteredTransactions.length && (
+                  <button
+                    onClick={() => setFlatVisibleCount((v) => Math.min(v + PAGE_SIZE, filteredTransactions.length))}
+                    className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-foreground transition-all hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border min-h-[44px]"
+                  >
+                    Show more ({filteredTransactions.length - flatVisibleCount} remaining)
+                  </button>
+                )}
+                {flatVisibleCount > PAGE_SIZE && (
+                  <button
+                    onClick={() => setFlatVisibleCount(PAGE_SIZE)}
+                    className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-muted-foreground transition-all hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:hover:bg-dark-border min-h-[44px]"
+                  >
+                    Show less
+                  </button>
+                )}
+              </motion.div>
+            )}
+          </div>
+        )}
+
+        {/* Desktop: grouped transaction sections */}
+        {filteredTransactions.length > 0 && !useFlatTimeline && TX_GROUPS.map((group) => (
           <GroupSection
             key={group.key}
             group={group}
