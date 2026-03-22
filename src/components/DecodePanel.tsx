@@ -1,20 +1,24 @@
 'use client'
 
 import { useState, useCallback, useMemo } from 'react'
+import { formatUnits } from 'viem'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Copy, Check, ExternalLink, ChevronDown, Code2, FileText, Hash } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { CHAINS } from '../lib/constants'
-import type { ChainKey, Transaction } from '../types'
+import type { ChainKey, EventType, Transaction } from '../types'
 import { EventBadge } from './EventBadge'
 import { generateTxSummary } from '../lib/txSummary'
 import { useAddressProfiles } from '@/hooks/useAddressProfiles'
 import { AddressWithProfile } from './AddressWithProfile'
+import { useMethodLabels } from '../hooks/useMethodLabels'
+import { extractSelector, getDisplayName } from '../lib/methodResolver'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 /**
  * Format raw token amount with decimals for the detail panel.
+ * Uses viem's formatUnits for accuracy.
  * e.g. "1500000000000000000" with 18 decimals → "1,500"
  */
 function formatTokenAmountPanel(amount: string | null, decimals: string | null): string {
@@ -30,58 +34,29 @@ function formatTokenAmountPanel(amount: string | null, decimals: string | null):
   }
 
   if (num === 0n) return '0'
-  if (dec === 0) return num.toLocaleString()
 
-  const divisor = 10n ** BigInt(dec)
-  const whole = num / divisor
-  const frac = num % divisor
-  const fracStr = frac.toString().padStart(dec, '0').slice(0, 4).replace(/0+$/, '')
+  // Use viem's formatUnits for correct decimal handling
+  const formatted = formatUnits(num, dec)
+  const parsed = parseFloat(formatted)
 
-  if (whole === 0n && fracStr === '') return '< 0.0001'
-  if (whole === 0n) return `0.${fracStr}`
-  if (fracStr === '') return whole.toLocaleString()
-  return `${whole.toLocaleString()}.${fracStr}`
+  // Floor tiny amounts
+  if (parsed > 0 && parsed < 0.0001) return '< 0.0001'
+
+  // Format with locale-aware thousands separators
+  const whole = Math.floor(parsed)
+  const fracPart = formatted.includes('.') ? formatted.split('.')[1].replace(/0+$/, '') : ''
+
+  if (fracPart === '') return whole.toLocaleString()
+  return `${whole.toLocaleString()}.${fracPart.slice(0, 4)}`
 }
 
 /**
- * Humanize a raw method string for the detail panel.
- * Converts camelCase/PascalCase → readable, maps known methods.
+ * Returns a human-readable token type label based on the transaction's eventType.
  */
-function humanizeMethod(method: string | null): string | null {
-  if (!method || method === '0x') return null
-
-  // If it's just a raw hex selector, don't display it
-  if (/^0x[0-9a-f]{8}$/i.test(method)) return null
-
-  // Extract function name from signatures like "transfer(address,uint256)"
-  const parenIdx = method.indexOf('(')
-  const name = parenIdx > 0 ? method.slice(0, parenIdx) : method
-
-  const KNOWN: Record<string, string> = {
-    transfer: 'Transfer',
-    setData: 'Set data',
-    setDataBatch: 'Set data batch',
-    execute: 'Execute',
-    executeRelayCall: 'Relay call',
-    deposit: 'Deposit',
-    withdraw: 'Withdraw',
-    claim: 'Claim',
-    approve: 'Approve',
-    mint: 'Mint',
-    burn: 'Burn',
-    stake: 'Stake',
-    unstake: 'Unstake',
-    swap: 'Swap',
-  }
-
-  if (KNOWN[name]) return KNOWN[name]
-
-  // Split camelCase/PascalCase
-  const words = name
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
-    .toLowerCase()
-  return words.charAt(0).toUpperCase() + words.slice(1)
+function getTokenTypeLabel(eventType: EventType): string {
+  if (eventType === 'lsp8-transfer') return 'Collectible (NFT)'
+  if (eventType === 'lsp7-transfer') return 'Fungible token'
+  return 'Token'
 }
 
 function CopyButton({ text, label }: { text: string; label?: string }) {
@@ -233,6 +208,20 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
   }, [transaction?.from, transaction?.to])
   const addressProfiles = useAddressProfiles(addresses)
 
+  // Wrap single transaction in array for useMethodLabels
+  const txArray = useMemo(() => (transaction ? [transaction] : []), [transaction])
+  const methodLabels = useMethodLabels(txArray)
+
+  // Resolve display name via shared hook + resolver
+  const methodDisplayName = useMemo(() => {
+    if (!transaction) return null
+    const selector = extractSelector(transaction.raw_input) ?? extractSelector(transaction.method)
+    if (!selector) return null
+    const fullSig = methodLabels.get(selector)
+    if (fullSig) return getDisplayName(fullSig)
+    return null
+  }, [transaction, methodLabels])
+
   const summary = useMemo(
     () => transaction ? generateTxSummary(transaction, trackedAddress, chain.nativeSymbol, addressProfiles, chain.name) : null,
     [transaction, trackedAddress, chain.nativeSymbol, addressProfiles, chain.name]
@@ -359,17 +348,13 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
                   </div>
                 </div>
 
-                {/* Method info — humanized */}
-                {transaction.method && (() => {
-                  const humanized = humanizeMethod(transaction.method)
-                  // Show human-readable label prominently; hide raw hex in developer section
-                  return humanized ? (
-                    <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
-                      <span className="text-[10px] font-medium uppercase tracking-wider text-violet-400">Action</span>
-                      <p className="mt-0.5 text-sm font-medium text-foreground">{humanized}</p>
-                    </div>
-                  ) : null
-                })()}
+                {/* Method info — resolved via useMethodLabels */}
+                {methodDisplayName && (
+                  <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-violet-400">Action</span>
+                    <p className="mt-0.5 text-sm font-medium text-foreground">{methodDisplayName}</p>
+                  </div>
+                )}
 
                 {/* Token transfer info — human-readable */}
                 {transaction.tokenTransfer && (
@@ -396,9 +381,7 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
                           {transaction.tokenTransfer.tokenName ?? 'Unknown Token'}
                         </p>
                         <p className="text-[10px] text-emerald-500 font-medium">
-                          {transaction.tokenTransfer.tokenType?.includes('721') || transaction.tokenTransfer.tokenType?.toLowerCase().includes('lsp8')
-                            ? 'Collectible (NFT)'
-                            : 'Token'}
+                          {getTokenTypeLabel(transaction.eventType)}
                           {transaction.tokenTransfer.tokenSymbol && ` · ${transaction.tokenTransfer.tokenSymbol}`}
                         </p>
                       </div>
@@ -447,6 +430,21 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
                           {transaction.decodedData.methodId}
                         </code>
                         <CopyButton text={transaction.decodedData.methodId} />
+                      </div>
+                    </div>
+                  </CollapsibleSection>
+                )}
+
+                {/* Developer Details — always shown when method selector is present */}
+                {transaction.method && (
+                  <CollapsibleSection title="Developer Details" icon={Code2}>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground">Raw selector:</span>
+                        <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] text-foreground/70 dark:bg-white/5">
+                          {transaction.method}
+                        </code>
+                        <CopyButton text={transaction.method} />
                       </div>
                     </div>
                   </CollapsibleSection>
