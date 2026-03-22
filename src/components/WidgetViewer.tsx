@@ -17,6 +17,7 @@ import { AgentCouncilPanel } from './AgentCouncilPanel'
 import { useCompactMode } from '../hooks/useCompactMode'
 import { BalanceStrip } from './BalanceStrip'
 import { AddressBookmarks } from './AddressBookmarks'
+import { AddressSearch } from './AddressSearch'
 import { CounterpartyPanel } from './CounterpartyPanel'
 import { TokenPortfolio } from './TokenPortfolio'
 import { useTokenPortfolio } from '../hooks/useTokenPortfolio'
@@ -263,6 +264,12 @@ export function WidgetViewer({ initialAddress }: WidgetViewerProps) {
   return (
     <div ref={containerRef} className={gap}>
       <WidgetHeader trackedAddress={trackedAddress} isXs={isXs} />
+
+      {/* Address search — lets users find any address or UP by name */}
+      <AddressSearch
+        onAddressChange={handleAddressChange}
+        currentAddress={trackedAddress}
+      />
 
       {/* Watchlist — only show when there are saved addresses (no confusing empty state for new users) */}
       {watchlist.length > 0 && (
