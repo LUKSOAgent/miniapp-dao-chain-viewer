@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Copy, Check, ExternalLink, ChevronDown, Code2, FileText, Hash } from 'lucide-react'
+import { X, Copy, Check, ExternalLink, ChevronDown, Code2, FileText, Hash, Wrench } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { CHAINS } from '../lib/constants'
 import type { ChainKey, Transaction } from '../types'
@@ -345,16 +345,50 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
                         </div>
                       )}
 
-                      <div className="flex items-center gap-2 pt-1">
-                        <span className="text-[10px] text-muted-foreground">Method ID:</span>
+                    </div>
+                  </CollapsibleSection>
+                )}
+
+                {/* Developer Details — always shown with raw method selector */}
+                <CollapsibleSection title="Developer Details" icon={Wrench}>
+                  <div className="space-y-2">
+                    {transaction.method && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground min-w-[5rem]">Method selector:</span>
+                        <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] text-foreground/70 dark:bg-white/5 break-all">
+                          {transaction.method}
+                        </code>
+                        <CopyButton text={transaction.method} />
+                      </div>
+                    )}
+                    {transaction.decodedData?.methodCall && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground min-w-[5rem]">Method call:</span>
+                        <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] text-foreground/70 dark:bg-white/5 break-all">
+                          {transaction.decodedData.methodCall}
+                        </code>
+                        <CopyButton text={transaction.decodedData.methodCall} />
+                      </div>
+                    )}
+                    {transaction.decodedData?.methodId && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground min-w-[5rem]">Method ID:</span>
                         <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] text-foreground/70 dark:bg-white/5">
                           {transaction.decodedData.methodId}
                         </code>
                         <CopyButton text={transaction.decodedData.methodId} />
                       </div>
-                    </div>
-                  </CollapsibleSection>
-                )}
+                    )}
+                    {transaction.gasUsed && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground min-w-[5rem]">Gas used:</span>
+                        <span className="font-mono text-[10px] text-foreground/70">
+                          {Number(transaction.gasUsed).toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </CollapsibleSection>
 
                 {/* Raw input - always present as collapsible */}
                 <CollapsibleSection title="Raw Hex Input" icon={Code2}>
