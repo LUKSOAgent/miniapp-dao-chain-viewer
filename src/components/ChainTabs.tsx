@@ -161,9 +161,9 @@ export function ChainTabs({ activeTab, onTabChange, txCounts, showAllTab = true 
                   transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                 />
               )}
-              <span className="relative z-10 flex items-center gap-1.5 sm:gap-2">
+              <span className="relative z-10 flex items-center gap-1 sm:gap-2">
                 <AllChainsLogo className="h-4 w-4 sm:h-5 sm:w-5" />
-                <span className="hidden xs:inline sm:inline">All</span>
+                <span className="text-[11px] xs:text-sm">All</span>
                 {totalCount > 0 && (
                   <span className="relative">
                     <motion.span
@@ -249,12 +249,15 @@ export function ChainTabs({ activeTab, onTabChange, txCounts, showAllTab = true 
               )}
 
               {/* Chain content */}
-              <span className="relative z-10 flex items-center gap-1.5 sm:gap-2">
+              <span className="relative z-10 flex items-center gap-1 sm:gap-2">
                 {/* SVG chain logo */}
                 <Logo className="h-4 w-4 sm:h-5 sm:w-5" />
 
-                {/* Chain name */}
-                <span className="hidden xs:inline sm:inline">{chain.name}</span>
+                {/* Chain name — always visible, abbreviated on mobile */}
+                <span className="text-[11px] xs:text-sm">
+                  <span className="xs:hidden">{chain.shortLabel}</span>
+                  <span className="hidden xs:inline">{chain.name}</span>
+                </span>
 
                 {/* Count badge with pulse animation */}
                 {count > 0 && (

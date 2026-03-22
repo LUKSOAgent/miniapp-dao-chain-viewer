@@ -85,7 +85,10 @@ export function AddressBookmarks({
                     {entry.nickname || shortAddr(entry.address)}
                   </span>
                   {isActive && <span className="text-[10px] font-semibold uppercase tracking-wide">Live</span>}
-                  <span className="font-mono text-[10px] text-muted-foreground">{shortAddr(entry.address)}</span>
+                  {/* Only show address separately when there's a nickname — avoids duplicate display */}
+                  {entry.nickname && (
+                    <span className="font-mono text-[10px] text-muted-foreground">{shortAddr(entry.address)}</span>
+                  )}
                 </button>
                 <button
                   type="button"
