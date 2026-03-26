@@ -16,6 +16,7 @@ export interface Transaction {
   raw_input?: string
   decodedData?: DecodedData | null
   tokenTransfer?: TokenTransferInfo | null
+  unwrappedExecution?: UnwrappedExecution | null
   /** Which chain this transaction originated from (used in unified "All Chains" view) */
   chainKey?: ChainKey
 }
@@ -41,6 +42,28 @@ export interface TokenTransferInfo {
   amount: string | null
   decimals: string | null
   iconUrl: string | null
+}
+
+export interface ExecutionWrapperMetadata {
+  name: string
+  selector: string
+  args: Record<string, unknown>
+  depth: number
+}
+
+export interface UnwrappedExecution {
+  source: 'calldata' | 'event'
+  target: string | null
+  value: string | null
+  selector: string | null
+  selectorName: string | null
+  callData: string
+  operationType: number | null
+  operationName: string | null
+  wrapper: ExecutionWrapperMetadata | null
+  wrappers: ExecutionWrapperMetadata[]
+  batchIndex: number | null
+  batchCount: number | null
 }
 
 export interface ChainStats {
