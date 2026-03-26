@@ -8,8 +8,10 @@ import type {
   BlockscoutTx,
   BlockscoutTokenTransfer,
   BlockscoutInternalTx,
+  BlockscoutLog,
 } from '../lib/blockscout'
 import { fetchAllChains } from '../lib/blockscout'
+import { unwrapExecution } from '../lib/unwrapExecution'
 import type { Transaction, ChainStats, EventType, DailyActivity } from '../types'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -45,20 +47,22 @@ function getTransferHash(t: BlockscoutTokenTransfer): string | null {
   return t.transaction_hash ?? t.tx_hash ?? null
 }
 
-function normalizeTx(tx: BlockscoutTx): Transaction {
+function normalizeTx(tx: BlockscoutTx, relatedLogs: BlockscoutLog[] = []): Transaction {
   const isRelatedContractCreation = !!tx.related_created_contract
+  const unwrappedExecution = unwrapExecution(tx.raw_input, relatedLogs)
 
   return {
     hash: tx.hash,
     blockNumber: tx.block ?? tx.block_number ?? null,
     timestamp: tx.timestamp,
     from: tx.from.hash,
-    to: isRelatedContractCreation ? null : tx.to?.hash ?? null,
-    value: tx.value,
+    to: isRelatedContractCreation ? null : (unwrappedExecution?.target ?? tx.to?.hash ?? null),
+    value: unwrappedExecution?.value ?? tx.value,
     method: tx.method,
     status: tx.status,
     gasUsed: tx.gas_used,
     eventType: classifyEvent(tx),
+    raw_input: tx.raw_input,
     decodedData: tx.decoded_input
       ? {
           methodCall: tx.decoded_input.method_call,
@@ -66,6 +70,7 @@ function normalizeTx(tx: BlockscoutTx): Transaction {
           parameters: tx.decoded_input.parameters,
         }
       : null,
+    unwrappedExecution,
   }
 }
 
@@ -291,8 +296,17 @@ export function useChainData(trackedAddress?: string): UseChainDataReturn {
 
         // Merge normal txs + token transfers, deduplicate by hash, sort by timestamp desc
         const txMap = new Map<string, Transaction>()
+        const logsByHash = new Map<string, BlockscoutLog[]>()
+        for (const log of chainData.logs) {
+          const logHash = (log.transaction_hash ?? log.tx_hash)?.toLowerCase()
+          if (!logHash) continue
+          const existing = logsByHash.get(logHash)
+          if (existing) existing.push(log)
+          else logsByHash.set(logHash, [log])
+        }
+
         for (const tx of chainData.transactions) {
-          txMap.set(tx.hash, normalizeTx(tx))
+          txMap.set(tx.hash, normalizeTx(tx, logsByHash.get(tx.hash.toLowerCase()) ?? []))
         }
         // Merge internal transactions (ERC725X execute, delegatecall, etc.)
         for (const itx of chainData.internalTxs) {

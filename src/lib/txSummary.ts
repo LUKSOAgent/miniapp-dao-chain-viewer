@@ -80,7 +80,7 @@ function formatAmount(
 /**
  * Format a wei value to a human-readable LYX/ETH amount.
  */
-function formatNativeValue(value: string): string | null {
+function formatNativeValue(value: string | null | undefined): string | null {
   if (!value || value === '0') return null
   let num: bigint
   try {
@@ -278,11 +278,47 @@ export function generateTxSummary(
 
   // ── ERC725X Executed ──────────────────────────────────────────────────
   if (tx.eventType === 'erc725x-executed') {
+    if (tx.unwrappedExecution) {
+      const targetName = resolveName(tx.unwrappedExecution.target ?? tx.to, profiles)
+      const selectorName = tx.unwrappedExecution.selectorName
+      const methodName = selectorName?.split('(')[0]
+      const readableMethod = methodName ? humanizeMethodName(methodName) : null
+      const nativeVal = formatNativeValue(tx.unwrappedExecution.value)
+      const batchCount = tx.unwrappedExecution.batchCount
+
+      if (batchCount && batchCount > 1) {
+        return {
+          text: readableMethod ? `Executed ${batchCount} calls · ${readableMethod}` : `Executed ${batchCount} calls`,
+          secondary: `first target ${targetName}`,
+        }
+      }
+
+      if (nativeVal && tx.unwrappedExecution.target) {
+        return {
+          text: readableMethod ? `${readableMethod} with ${nativeVal} ${nativeSymbol}` : `Executed with ${nativeVal} ${nativeSymbol}`,
+          secondary: `on ${targetName}`,
+        }
+      }
+
+      if (readableMethod && tx.unwrappedExecution.target) {
+        return {
+          text: readableMethod,
+          secondary: `on ${targetName}`,
+        }
+      }
+
+      if (tx.unwrappedExecution.target) {
+        return {
+          text: 'Executed a call',
+          secondary: `on ${targetName}`,
+        }
+      }
+    }
+
     // Check for method name in decoded data
     if (tx.decodedData?.methodCall) {
       const methodName = tx.decodedData.methodCall.split('(')[0]
       if (methodName === 'execute') {
-        // It's an execute call — try to give more context from the inner call
         const nativeVal = formatNativeValue(tx.value)
         if (nativeVal) {
           return {

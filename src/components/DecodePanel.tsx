@@ -213,19 +213,28 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
   const methodLabels = useMethodLabels(txArray)
 
   // Resolve display name via shared hook + resolver
+  const innerSelector = transaction?.unwrappedExecution?.selector ?? null
+
   const methodDisplayName = useMemo(() => {
     if (!transaction) return null
-    const selector = extractSelector(transaction.raw_input) ?? extractSelector(transaction.method)
+    const selector = innerSelector ?? extractSelector(transaction.raw_input) ?? extractSelector(transaction.method)
     if (!selector) return null
     const fullSig = methodLabels.get(selector)
     if (fullSig) return getDisplayName(fullSig)
+    if (transaction.unwrappedExecution?.selectorName) {
+      return getDisplayName(transaction.unwrappedExecution.selectorName)
+    }
     return null
-  }, [transaction, methodLabels])
+  }, [transaction, methodLabels, innerSelector])
 
   const summary = useMemo(
     () => transaction ? generateTxSummary(transaction, trackedAddress, chain.nativeSymbol, addressProfiles, chain.name) : null,
     [transaction, trackedAddress, chain.nativeSymbol, addressProfiles, chain.name]
   )
+
+  const innerTargetProfile = transaction?.unwrappedExecution?.target
+    ? addressProfiles.get(transaction.unwrappedExecution.target.toLowerCase())
+    : undefined
 
   return (
     <AnimatePresence>
@@ -349,10 +358,63 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
                 </div>
 
                 {/* Method info — resolved via useMethodLabels */}
-                {methodDisplayName && (
+                {(methodDisplayName || transaction.unwrappedExecution) && (
                   <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
-                    <span className="text-[10px] font-medium uppercase tracking-wider text-violet-400">Action</span>
-                    <p className="mt-0.5 text-sm font-medium text-foreground">{methodDisplayName}</p>
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-violet-400">
+                      {transaction.unwrappedExecution ? 'Inner Action' : 'Action'}
+                    </span>
+                    {methodDisplayName && (
+                      <p className="mt-0.5 text-sm font-medium text-foreground">{methodDisplayName}</p>
+                    )}
+
+                    {transaction.unwrappedExecution && (
+                      <div className="mt-2 space-y-2">
+                        <div className="grid grid-cols-2 gap-3 text-xs">
+                          <div>
+                            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Target</span>
+                            <div className="mt-1">
+                              {transaction.unwrappedExecution.target ? (
+                                <AddressWithProfile
+                                  address={transaction.unwrappedExecution.target}
+                                  profile={innerTargetProfile}
+                                  explorerBase={chain.explorerUrl}
+                                />
+                              ) : (
+                                <span className="font-mono text-xs text-muted-foreground">—</span>
+                              )}
+                            </div>
+                          </div>
+                          <div>
+                            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Value</span>
+                            <p className="mt-1 font-mono text-xs text-foreground/80">
+                              {transaction.unwrappedExecution.value && transaction.unwrappedExecution.value !== '0'
+                                ? `${formatTokenAmountPanel(transaction.unwrappedExecution.value, '18')} ${chain.nativeSymbol}`
+                                : '0'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {(transaction.unwrappedExecution.selector || transaction.unwrappedExecution.operationName || transaction.unwrappedExecution.batchCount) && (
+                          <div className="flex flex-wrap gap-2 text-[10px] text-muted-foreground">
+                            {transaction.unwrappedExecution.operationName && (
+                              <span className="rounded bg-white/60 px-2 py-1 dark:bg-black/20">
+                                {transaction.unwrappedExecution.operationName}
+                              </span>
+                            )}
+                            {transaction.unwrappedExecution.batchCount && transaction.unwrappedExecution.batchCount > 1 && (
+                              <span className="rounded bg-white/60 px-2 py-1 dark:bg-black/20">
+                                batch of {transaction.unwrappedExecution.batchCount}
+                              </span>
+                            )}
+                            {transaction.unwrappedExecution.selector && (
+                              <span className="rounded bg-white/60 px-2 py-1 font-mono dark:bg-black/20">
+                                {transaction.unwrappedExecution.selector}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -436,16 +498,45 @@ export function DecodePanel({ transaction, chainKey, onClose, trackedAddress }: 
                 )}
 
                 {/* Developer Details — always shown when method selector is present */}
-                {transaction.method && (
+                {(transaction.method || transaction.unwrappedExecution) && (
                   <CollapsibleSection title="Developer Details" icon={Code2}>
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] text-muted-foreground">Raw selector:</span>
-                        <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] text-foreground/70 dark:bg-white/5">
-                          {transaction.method}
-                        </code>
-                        <CopyButton text={transaction.method} />
-                      </div>
+                    <div className="space-y-3">
+                      {transaction.method && (
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] text-muted-foreground">Outer selector:</span>
+                          <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] text-foreground/70 dark:bg-white/5">
+                            {transaction.method}
+                          </code>
+                          <CopyButton text={transaction.method} />
+                        </div>
+                      )}
+
+                      {transaction.unwrappedExecution?.selector && (
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] text-muted-foreground">Inner selector:</span>
+                          <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] text-foreground/70 dark:bg-white/5">
+                            {transaction.unwrappedExecution.selector}
+                          </code>
+                          <CopyButton text={transaction.unwrappedExecution.selector} />
+                        </div>
+                      )}
+
+                      {transaction.unwrappedExecution?.wrappers?.length ? (
+                        <div className="space-y-2">
+                          <span className="text-[10px] text-muted-foreground">Wrapper stack</span>
+                          {transaction.unwrappedExecution.wrappers.map((wrapper, index) => (
+                            <div key={`${wrapper.selector}-${index}`} className="rounded-lg border border-gray-100 bg-white/50 p-2.5 text-xs dark:border-dark-border/50 dark:bg-dark-bg/30">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-medium text-foreground">{wrapper.name}</span>
+                                <code className="font-mono text-[10px] text-foreground/60">{wrapper.selector}</code>
+                              </div>
+                              <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all text-[10px] text-foreground/60">
+                                {JSON.stringify(wrapper.args, null, 2)}
+                              </pre>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   </CollapsibleSection>
                 )}

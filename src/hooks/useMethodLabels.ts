@@ -23,9 +23,15 @@ export function useMethodLabels(transactions: Transaction[]): Map<string, string
     // Extract unique selectors from the transaction list
     const selectors = new Set<string>()
     for (const tx of transactions) {
-      // Prefer raw_input; fall back to method field if it looks like a selector
-      const sel = extractSelector(tx.raw_input) ?? extractSelector(tx.method)
-      if (sel) selectors.add(sel)
+      const selectorsForTx = [
+        tx.unwrappedExecution?.selector ?? null,
+        extractSelector(tx.raw_input),
+        extractSelector(tx.method),
+      ]
+
+      for (const sel of selectorsForTx) {
+        if (sel) selectors.add(sel)
+      }
     }
 
     if (selectors.size === 0) return

@@ -338,7 +338,7 @@ interface MethodBadgeProps {
 }
 
 function MethodBadge({ tx, methodLabels }: MethodBadgeProps) {
-  const selector = extractSelector(tx.raw_input) ?? extractSelector(tx.method)
+  const selector = tx.unwrappedExecution?.selector ?? extractSelector(tx.raw_input) ?? extractSelector(tx.method)
   if (!selector) return null
 
   const fullSig = methodLabels.get(selector)
